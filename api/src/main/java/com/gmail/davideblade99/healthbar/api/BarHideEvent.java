@@ -26,7 +26,9 @@ public class BarHideEvent extends Event {
     }
 
     /**
-     * @return The player whose health bar has been hidden
+     * Gets the player whose health bar has been hidden.
+     *
+     * @return The affected player
      */
     @NotNull
     public OfflinePlayer getOfflinePlayer() {
@@ -40,6 +42,8 @@ public class BarHideEvent extends Event {
     }
 
     /**
+     * Gets the handlers registered for {@link BarHideEvent}, as Bukkit requires of every event.
+     *
      * @return List of event handlers
      *
      * @see Event

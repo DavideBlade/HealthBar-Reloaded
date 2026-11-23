@@ -2,13 +2,14 @@ package com.gmail.davideblade99.healthbar;
 
 import com.gmail.davideblade99.healthbar.api.internal.BackendAPI;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.jetbrains.annotations.NotNull;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.LivingEntityMock;
 import org.mockbukkit.mockbukkit.plugin.PluginManagerMock;
 
 import java.io.IOException;
@@ -124,21 +125,21 @@ public final class TestSupport {
      * Makes a player hit a mob in melee, dealing {@link #MELEE_DAMAGE} damage, in the order the server follows:
      * <ol>
      *     <li>fires an {@link EntityDamageByEntityEvent};</li>
-     *     <li>lowers the mob's health;</li>
+     *     <li>lowers the mob's health by the damage of the event, unless it was cancelled;</li>
      *     <li>runs the next tick.</li>
      * </ol>
      *
      * @param server MockBukkit server
      * @param player Player who hits the mob
-     * @param mob    Mob hit by the player
+     * @param mob    Mob hit by the player, spawned on the MockBukkit server
+     *
+     * @see LivingEntityMock#simulateDamage(double, Entity)
      *
      * @since 2.0.8
      */
     public static void hitMob(@NotNull final ServerMock server, @NotNull final Player player,
                               @NotNull final LivingEntity mob) {
-        server.getPluginManager().callEvent(
-                new EntityDamageByEntityEvent(player, mob, DamageCause.ENTITY_ATTACK, MELEE_DAMAGE));
-        mob.damage(MELEE_DAMAGE, player);
+        ((LivingEntityMock) mob).simulateDamage(MELEE_DAMAGE, player);
         server.getScheduler().performOneTick();
     }
 
