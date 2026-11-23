@@ -204,11 +204,32 @@ public final class EntityTrackerManager {
     }
 
     /**
-     * Hides the health bar and restores the custom name, if there was one
+     * Hides the health bar when it no longer has to be shown: depending on the show condition, the bar either stays set
+     * but invisible, or is removed and the custom name restored
      *
      * @param mob Mob whose bar is to be hidden
+     *
+     * @see #removeMobBar(LivingEntity)
      */
     public void hideMobBar(@NotNull final LivingEntity mob) {
+        if (!hasBar(mob))
+            return; // It's a real name! Don't touch it
+
+        // Leave the bar set, just show it when the player looks at it
+        if (plugin.getSettings().mobBarShowCondition instanceof OnDamageOrLooking)
+            mob.setCustomNameVisible(false);
+        else
+            removeMobBar(mob);
+    }
+
+    /**
+     * Removes the health bar from the mob and restores the custom name it had before, with its visibility
+     *
+     * @param mob Mob whose bar is to be removed
+     *
+     * @since 2.0.8
+     */
+    public void removeMobBar(@NotNull final LivingEntity mob) {
         if (!hasBar(mob))
             return; // It's a real name! Don't touch it
 
@@ -216,12 +237,6 @@ public final class EntityTrackerManager {
         final Integer id = mobTable.remove(mob.getEntityId());
         if (id != null)
             Bukkit.getScheduler().cancelTask(id);
-
-        // Leave the bar set, just show it when the player looks at it
-        if(plugin.getSettings().mobBarShowCondition instanceof OnDamageOrLooking) {
-            mob.setCustomNameVisible(false);
-            return;
-        }
 
         if (plugin.getSettings().barOnNamedMobPolicy == NamedMobPolicy.OVERRIDE) {
             final CustomNameSetting nameSetting = namesTable.remove(mob.getEntityId());
@@ -266,7 +281,7 @@ public final class EntityTrackerManager {
         for (World world : plugin.getServer().getWorlds())
             for (LivingEntity entity : world.getLivingEntities())
                 if (entity.getType() != EntityType.PLAYER)
-                    hideMobBar(entity);
+                    removeMobBar(entity);
     }
 
     /**

@@ -29,7 +29,7 @@ public class DefaultBackendAPI extends BackendAPI {
      */
     @Override
     public void mobHideBar(@NotNull final LivingEntity mob) {
-        plugin.getEntityTrackerManager().hideMobBar(mob);
+        plugin.getEntityTrackerManager().removeMobBar(mob);
     }
 
     /**

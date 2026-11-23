@@ -28,7 +28,7 @@ public final class InventoryListener extends HealthBarListener {
             return;
 
         if (HealthBarAPI.hasBar(entity))
-            plugin.getEntityTrackerManager().hideMobBar(entity);
+            plugin.getEntityTrackerManager().removeMobBar(entity);
     }
 
     /**

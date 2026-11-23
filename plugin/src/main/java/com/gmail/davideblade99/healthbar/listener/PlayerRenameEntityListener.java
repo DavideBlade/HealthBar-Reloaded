@@ -34,7 +34,7 @@ public final class PlayerRenameEntityListener extends HealthBarListener {
         if (plugin.getSettings().isMobBarAlwaysSet() && HealthBarAPI.hasBar(entity))
             Bukkit.getScheduler().scheduleSyncDelayedTask(plugin, () -> plugin.getEntityTrackerManager().registerMobHit(entity, false, true), 20L);
 
-        plugin.getEntityTrackerManager().hideMobBar(entity);
+        plugin.getEntityTrackerManager().removeMobBar(entity);
         entity.setCustomNameVisible(false);
     }
 }

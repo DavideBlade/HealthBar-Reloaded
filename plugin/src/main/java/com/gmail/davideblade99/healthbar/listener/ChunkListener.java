@@ -39,6 +39,6 @@ public final class ChunkListener extends HealthBarListener {
     public void onChunkUnload(final ChunkUnloadEvent event) {
         for (Entity entity : event.getChunk().getEntities())
             if (entity instanceof LivingEntity && entity.getType() != EntityType.PLAYER)
-                plugin.getEntityTrackerManager().hideMobBar((LivingEntity) entity);
+                plugin.getEntityTrackerManager().removeMobBar((LivingEntity) entity);
     }
 }

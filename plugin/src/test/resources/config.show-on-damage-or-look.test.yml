@@ -1,0 +1,12 @@
+# HealthBar's config.yml in ShowOnDamageOrLookTest, with only the settings the tests rely on. HealthBar adds every
+# setting missing here with its default value.
+mob-bars:
+  enable: true
+  # The bar takes the place of the name of a named mob
+  show-on-named-mobs: override
+  # The bar stays set as the name and the client shows it when a player looks at the mob
+  show-condition: on-damage-or-look
+  hide-delay-seconds: 3
+  # Bars on every mob type and in every world, so that the cows of the tests get one
+  disabled-worlds: ''
+  disabled-types: ''

@@ -31,7 +31,7 @@ public final class HealthListener extends HealthBarListener {
         if (event.getEntity() instanceof Player)
             return;
 
-        plugin.getEntityTrackerManager().hideMobBar(event.getEntity());
+        plugin.getEntityTrackerManager().removeMobBar(event.getEntity());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
