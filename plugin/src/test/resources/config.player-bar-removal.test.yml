@@ -8,3 +8,5 @@ player-bars:
     display-style: 1
     text-mode: false
     use-custom-file: false
+# The tests do not contact SpigotMC
+check-for-updates: false

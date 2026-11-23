@@ -6,3 +6,5 @@ mob-bars:
   # No bars in world_nether and on zombies; cows in the world "world" get one
   disabled-worlds: world_nether
   disabled-types: zombie
+# The tests do not contact SpigotMC
+check-for-updates: false

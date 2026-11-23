@@ -11,3 +11,5 @@ mob-bars:
   # Bars on every mob type and in every world, so that the cows of the tests get one
   disabled-worlds: ''
   disabled-types: ''
+# The tests do not contact SpigotMC
+check-for-updates: false

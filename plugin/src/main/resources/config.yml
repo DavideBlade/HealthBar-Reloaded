@@ -154,6 +154,9 @@ hooks:
 
 
 
+# Disable this to stop checking for new plugin version on SpigotMC at startup.
+check-for-updates: true
+
 # Disable this if you have other plugins that changes the tab names.
 # Otherwise, the health bars will be show here.
 fix-tab-names: true

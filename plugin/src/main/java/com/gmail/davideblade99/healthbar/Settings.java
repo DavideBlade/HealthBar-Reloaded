@@ -63,6 +63,7 @@ public final class Settings {
     public final boolean barOnStackedMobs; // WildStacker integration
     public final boolean barOnEliteMobs; // EliteMobs integration
     public final boolean barInDeathMessages;
+    public final boolean checkForUpdates;
     public final boolean fixTabNames;
     public final boolean usePlayerPermissions;
     public final boolean overrideOtherScoreboards;
@@ -162,6 +163,7 @@ public final class Settings {
         this.barOnStackedMobs = !config.getBoolean(Nodes.HOOK_WILDSTACKER.path);
         this.barOnEliteMobs = !config.getBoolean(Nodes.HOOK_ELITEMOBS.path);
         this.barInDeathMessages = config.getBoolean(Nodes.BAR_IN_DEATH_MESSAGES.path);
+        this.checkForUpdates = config.getBoolean(Nodes.CHECK_FOR_UPDATES.path);
         this.usePlayerPermissions = config.getBoolean(Nodes.USE_PLAYER_PERMISSIONS.path);
         this.fixTabNames = config.getBoolean(Nodes.FIX_TAB_NAMES.path);
         this.overrideOtherScoreboards = config.getBoolean(Nodes.OVERRIDE_OTHER_SCOREBOARD.path);
@@ -313,6 +315,7 @@ public final class Settings {
         HOOK_AURAMOBS("hooks.AuraMobs", false),
         HOOK_WILDSTACKER("hooks.WildStacker", false),
         HOOK_ELITEMOBS("hooks.EliteMobs", false),
+        CHECK_FOR_UPDATES("check-for-updates", true),
         FIX_TAB_NAMES("fix-tab-names", true),
         BAR_IN_DEATH_MESSAGES("bar-in-death-messages", false),
         USE_PLAYER_PERMISSIONS("use-player-bar-permissions", false),

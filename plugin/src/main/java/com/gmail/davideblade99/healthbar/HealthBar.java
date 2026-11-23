@@ -71,19 +71,21 @@ public class HealthBar extends JavaPlugin {
 
         BackendAPI.setImplementation(new DefaultBackendAPI(this));
 
-        // Check for update
-        new Updater(this).checkForUpdate(new ResponseHandler() {
-            @Override
-            public void onUpdateFound(@NotNull final String newVersion) {
-                final String pluginVersion = getDescription().getVersion();
-                final String currentVersion = pluginVersion.contains(" ") ? pluginVersion.split(" ")[0] : pluginVersion;
+        if (settings.checkForUpdates) {
+            new Updater(this).checkForUpdate(new ResponseHandler() {
+                @Override
+                public void onUpdateFound(@NotNull final String newVersion) {
+                    final String pluginVersion = getDescription().getVersion();
+                    final String currentVersion =
+                            pluginVersion.contains(" ") ? pluginVersion.split(" ")[0] : pluginVersion;
 
-                final ConsoleCommandSender console = Bukkit.getConsoleSender();
-                console.sendMessage("§aFound a new version: " + newVersion + " (Yours: v" + currentVersion + ")");
-                console.sendMessage("§aDownload it on spigot:");
-                console.sendMessage("§aspigotmc.org/resources/104616");
-            }
-        });
+                    final ConsoleCommandSender console = Bukkit.getConsoleSender();
+                    console.sendMessage("§aFound a new version: " + newVersion + " (Yours: v" + currentVersion + ")");
+                    console.sendMessage("§aDownload it on spigot:");
+                    console.sendMessage("§aspigotmc.org/resources/104616");
+                }
+            });
+        }
     }
 
     @Override
