@@ -1,0 +1,10 @@
+# HealthBar's config.yml in PlayerBarRemovalTest, with only the settings the tests rely on. HealthBar adds every
+# setting missing here with its default value.
+player-bars:
+  enable: true
+  after-name:
+    # The bar after the name is made of the scoreboard teams hbr1 to hbr10
+    enable: true
+    display-style: 1
+    text-mode: false
+    use-custom-file: false

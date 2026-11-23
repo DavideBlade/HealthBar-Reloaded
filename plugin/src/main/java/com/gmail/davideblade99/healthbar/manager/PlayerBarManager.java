@@ -12,10 +12,30 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.regex.Pattern;
+
 /**
  * Class that handles the bars next to the names of the players
  */
 public final class PlayerBarManager {
+
+    /**
+     * Beginning of the names of the {@link Team}s of a {@link Scoreboard} that hold the player bars
+     *
+     * @see #PLAYER_BAR_NAME
+     *
+     * @since 2.0.8
+     */
+    public static final String PLAYER_BAR_PREFIX = "hbr";
+
+    /**
+     * Names of the {@link Team}s of a {@link Scoreboard} that hold the player bars: {@value #PLAYER_BAR_PREFIX}
+     * followed by {@code 0} (no bar), by {@code 1} to {@code 10} (the health, in tenths) or by {@code <health>-<max>}
+     * (the text mode)
+     *
+     * @since 2.0.8
+     */
+    private static final Pattern PLAYER_BAR_NAME = Pattern.compile(Pattern.quote(PLAYER_BAR_PREFIX) + "\\d+(-\\d+)?");
 
     /** Scoreboard used to display health bars */
     private final static Scoreboard FAKE_SCOREBOARD = HealthBar.getInstance().getServer().getScoreboardManager().getNewScoreboard();
@@ -107,9 +127,9 @@ public final class PlayerBarManager {
      * @param player Player whose bar must be hidden
      */
     public void hideAfterHealthBar(@NotNull final Player player) {
-        Team team = mainScoreboard.getTeam("hbr0");
+        Team team = mainScoreboard.getTeam(PLAYER_BAR_PREFIX + "0");
         if (team == null) {
-            team = mainScoreboard.registerNewTeam("hbr0"); // Empty team (without prefix & suffix)
+            team = mainScoreboard.registerNewTeam(PLAYER_BAR_PREFIX + "0"); // Empty team (without prefix & suffix)
             team.setCanSeeFriendlyInvisibles(false);
         }
         team.addEntry(player.getName());
@@ -152,15 +172,15 @@ public final class PlayerBarManager {
 
         if (plugin.getSettings().useCustomAfterBar || !plugin.getSettings().afterBarUseTextMode) {
             final int healthOn10 = Utils.roundUpPositiveWithMax(((health * 10.0) / max), 10);
-            mainScoreboard.getTeam("hbr" + healthOn10).addEntry(player.getName());
+            mainScoreboard.getTeam(PLAYER_BAR_PREFIX + healthOn10).addEntry(player.getName());
         } else {
             final int intHealth = Utils.roundUpPositive(health);
             final int intMax = Utils.roundUpPositive(max);
 
             final String color = getColor(health, max);
-            Team team = mainScoreboard.getTeam("hbr" + intHealth + "-" + intMax);
+            Team team = mainScoreboard.getTeam(PLAYER_BAR_PREFIX + intHealth + "-" + intMax);
             if (team == null) {
-                team = mainScoreboard.registerNewTeam("hbr" + intHealth + "-" + intMax);
+                team = mainScoreboard.registerNewTeam(PLAYER_BAR_PREFIX + intHealth + "-" + intMax);
                 team.setSuffix(" - " + color + intHealth + "§7/§a" + intMax);
                 team.setCanSeeFriendlyInvisibles(false);
             }
@@ -256,7 +276,7 @@ public final class PlayerBarManager {
      */
     public static void removeAllHealthBarTeams(@NotNull final Scoreboard sb) {
         for (Team team : sb.getTeams())
-            if (team.getName().contains("hbr")) // Teams used by healthbar: they contains hbr
+            if (isHealthBar(team)) // Teams used by healthbar: they contains hbr
                 team.unregister();
     }
 
@@ -267,8 +287,24 @@ public final class PlayerBarManager {
      */
     private static void setAllTeamsInvisibility(@NotNull final Scoreboard sb) {
         for (Team team : sb.getTeams())
-            if (team.getName().contains("hbr")) // Teams used by healthbar: they contains hbr
+            if (isHealthBar(team)) // Teams used by healthbar: they contains hbr
                 team.setCanSeeFriendlyInvisibles(false);
+    }
+
+    /**
+     * Checks whether a {@link Team} of a {@link Scoreboard} is one of those that HealthBar creates to hold the player
+     * bars
+     *
+     * @param team Team to check
+     *
+     * @return True if the team holds a player bar of HealthBar, otherwise false
+     *
+     * @see #PLAYER_BAR_NAME
+     *
+     * @since 2.0.8
+     */
+    static boolean isHealthBar(@NotNull final Team team) {
+        return PLAYER_BAR_NAME.matcher(team.getName()).matches();
     }
 
     /**
@@ -280,7 +316,7 @@ public final class PlayerBarManager {
     private static void createCustomPlayerBar(@NotNull final Scoreboard sb, @NotNull final FileConfiguration config) {
         for (int i = 1; i < 11; i++) {
             try {
-                final Team t = sb.registerNewTeam("hbr" + i);
+                final Team t = sb.registerNewTeam(PLAYER_BAR_PREFIX + i);
                 if (!config.isSet(i + "0" + "-percent.prefix"))
                     config.set(i + "0" + "-percent.prefix", "");
                 if (!config.isSet(i + "0" + "-percent.suffix"))
@@ -307,88 +343,88 @@ public final class PlayerBarManager {
     private static void createDefaultPlayerBar(@NotNull final Scoreboard sb, final int style) {
         switch (style) {
             case 2:
-                sb.registerNewTeam("hbr1").setSuffix(" §c▌");
-                sb.registerNewTeam("hbr2").setSuffix(" §c█");
-                sb.registerNewTeam("hbr3").setSuffix(" §e█▌");
-                sb.registerNewTeam("hbr4").setSuffix(" §e██");
-                sb.registerNewTeam("hbr5").setSuffix(" §e██▌");
-                sb.registerNewTeam("hbr6").setSuffix(" §a███");
-                sb.registerNewTeam("hbr7").setSuffix(" §a███▌");
-                sb.registerNewTeam("hbr8").setSuffix(" §a████");
-                sb.registerNewTeam("hbr9").setSuffix(" §a████▌");
-                sb.registerNewTeam("hbr10").setSuffix(" §a█████");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "1").setSuffix(" §c▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "2").setSuffix(" §c█");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "3").setSuffix(" §e█▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "4").setSuffix(" §e██");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "5").setSuffix(" §e██▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "6").setSuffix(" §a███");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "7").setSuffix(" §a███▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "8").setSuffix(" §a████");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "9").setSuffix(" §a████▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "10").setSuffix(" §a█████");
                 break;
             case 3:
-                sb.registerNewTeam("hbr1").setSuffix(" §cI§8IIIIIIIII");
-                sb.registerNewTeam("hbr2").setSuffix(" §cII§8IIIIIIII");
-                sb.registerNewTeam("hbr3").setSuffix(" §eIII§8IIIIIII");
-                sb.registerNewTeam("hbr4").setSuffix(" §eIIII§8IIIIII");
-                sb.registerNewTeam("hbr5").setSuffix(" §eIIIII§8IIIII");
-                sb.registerNewTeam("hbr6").setSuffix(" §aIIIIII§8IIII");
-                sb.registerNewTeam("hbr7").setSuffix(" §aIIIIIII§8III");
-                sb.registerNewTeam("hbr8").setSuffix(" §aIIIIIIII§8II");
-                sb.registerNewTeam("hbr9").setSuffix(" §aIIIIIIIII§8I");
-                sb.registerNewTeam("hbr10").setSuffix(" §aIIIIIIIIII");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "1").setSuffix(" §cI§8IIIIIIIII");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "2").setSuffix(" §cII§8IIIIIIII");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "3").setSuffix(" §eIII§8IIIIIII");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "4").setSuffix(" §eIIII§8IIIIII");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "5").setSuffix(" §eIIIII§8IIIII");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "6").setSuffix(" §aIIIIII§8IIII");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "7").setSuffix(" §aIIIIIII§8III");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "8").setSuffix(" §aIIIIIIII§8II");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "9").setSuffix(" §aIIIIIIIII§8I");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "10").setSuffix(" §aIIIIIIIIII");
                 break;
             case 4:
-                sb.registerNewTeam("hbr1").setSuffix(" §c1❤");
-                sb.registerNewTeam("hbr2").setSuffix(" §c2❤");
-                sb.registerNewTeam("hbr3").setSuffix(" §e3❤");
-                sb.registerNewTeam("hbr4").setSuffix(" §e4❤");
-                sb.registerNewTeam("hbr5").setSuffix(" §e5❤");
-                sb.registerNewTeam("hbr6").setSuffix(" §a6❤");
-                sb.registerNewTeam("hbr7").setSuffix(" §a7❤");
-                sb.registerNewTeam("hbr8").setSuffix(" §a8❤");
-                sb.registerNewTeam("hbr9").setSuffix(" §a9❤");
-                sb.registerNewTeam("hbr10").setSuffix(" §a10❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "1").setSuffix(" §c1❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "2").setSuffix(" §c2❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "3").setSuffix(" §e3❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "4").setSuffix(" §e4❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "5").setSuffix(" §e5❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "6").setSuffix(" §a6❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "7").setSuffix(" §a7❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "8").setSuffix(" §a8❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "9").setSuffix(" §a9❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "10").setSuffix(" §a10❤");
                 break;
             case 5:
-                sb.registerNewTeam("hbr1").setSuffix(" §c♦§7♦♦♦♦ ");
-                sb.registerNewTeam("hbr2").setSuffix(" §c♦§7♦♦♦♦ ");
-                sb.registerNewTeam("hbr3").setSuffix(" §e♦♦§7♦♦♦ ");
-                sb.registerNewTeam("hbr4").setSuffix(" §e♦♦§7♦♦♦ ");
-                sb.registerNewTeam("hbr5").setSuffix(" §a♦♦♦§7♦♦ ");
-                sb.registerNewTeam("hbr6").setSuffix(" §a♦♦♦§7♦♦ ");
-                sb.registerNewTeam("hbr7").setSuffix(" §a♦♦♦♦§7♦ ");
-                sb.registerNewTeam("hbr8").setSuffix(" §a♦♦♦♦§7♦ ");
-                sb.registerNewTeam("hbr9").setSuffix(" §a♦♦♦♦♦ ");
-                sb.registerNewTeam("hbr10").setSuffix(" §a♦♦♦♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "1").setSuffix(" §c♦§7♦♦♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "2").setSuffix(" §c♦§7♦♦♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "3").setSuffix(" §e♦♦§7♦♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "4").setSuffix(" §e♦♦§7♦♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "5").setSuffix(" §a♦♦♦§7♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "6").setSuffix(" §a♦♦♦§7♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "7").setSuffix(" §a♦♦♦♦§7♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "8").setSuffix(" §a♦♦♦♦§7♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "9").setSuffix(" §a♦♦♦♦♦ ");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "10").setSuffix(" §a♦♦♦♦♦ ");
                 break;
             case 6:
-                sb.registerNewTeam("hbr1").setSuffix(" §c❤§7❤❤❤❤");
-                sb.registerNewTeam("hbr2").setSuffix(" §c❤§7❤❤❤❤");
-                sb.registerNewTeam("hbr3").setSuffix(" §c❤❤§7❤❤❤");
-                sb.registerNewTeam("hbr4").setSuffix(" §c❤❤§7❤❤❤");
-                sb.registerNewTeam("hbr5").setSuffix(" §c❤❤❤§7❤❤");
-                sb.registerNewTeam("hbr6").setSuffix(" §c❤❤❤§7❤❤");
-                sb.registerNewTeam("hbr7").setSuffix(" §c❤❤❤❤§7❤");
-                sb.registerNewTeam("hbr8").setSuffix(" §c❤❤❤❤§7❤");
-                sb.registerNewTeam("hbr9").setSuffix(" §c❤❤❤❤❤");
-                sb.registerNewTeam("hbr10").setSuffix(" §c❤❤❤❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "1").setSuffix(" §c❤§7❤❤❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "2").setSuffix(" §c❤§7❤❤❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "3").setSuffix(" §c❤❤§7❤❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "4").setSuffix(" §c❤❤§7❤❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "5").setSuffix(" §c❤❤❤§7❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "6").setSuffix(" §c❤❤❤§7❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "7").setSuffix(" §c❤❤❤❤§7❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "8").setSuffix(" §c❤❤❤❤§7❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "9").setSuffix(" §c❤❤❤❤❤");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "10").setSuffix(" §c❤❤❤❤❤");
                 break;
             case 7:
-                sb.registerNewTeam("hbr1").setSuffix(" §c▌§8▌▌▌▌▌▌▌▌▌");
-                sb.registerNewTeam("hbr2").setSuffix(" §c▌▌§8▌▌▌▌▌▌▌▌");
-                sb.registerNewTeam("hbr3").setSuffix(" §e▌▌▌§8▌▌▌▌▌▌▌");
-                sb.registerNewTeam("hbr4").setSuffix(" §e▌▌▌▌§8▌▌▌▌▌▌");
-                sb.registerNewTeam("hbr5").setSuffix(" §e▌▌▌▌▌§8▌▌▌▌▌");
-                sb.registerNewTeam("hbr6").setSuffix(" §a▌▌▌▌▌▌§8▌▌▌▌");
-                sb.registerNewTeam("hbr7").setSuffix(" §a▌▌▌▌▌▌▌§8▌▌▌");
-                sb.registerNewTeam("hbr8").setSuffix(" §a▌▌▌▌▌▌▌▌§8▌▌");
-                sb.registerNewTeam("hbr9").setSuffix(" §a▌▌▌▌▌▌▌▌▌§8▌");
-                sb.registerNewTeam("hbr10").setSuffix(" §a▌▌▌▌▌▌▌▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "1").setSuffix(" §c▌§8▌▌▌▌▌▌▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "2").setSuffix(" §c▌▌§8▌▌▌▌▌▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "3").setSuffix(" §e▌▌▌§8▌▌▌▌▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "4").setSuffix(" §e▌▌▌▌§8▌▌▌▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "5").setSuffix(" §e▌▌▌▌▌§8▌▌▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "6").setSuffix(" §a▌▌▌▌▌▌§8▌▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "7").setSuffix(" §a▌▌▌▌▌▌▌§8▌▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "8").setSuffix(" §a▌▌▌▌▌▌▌▌§8▌▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "9").setSuffix(" §a▌▌▌▌▌▌▌▌▌§8▌");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "10").setSuffix(" §a▌▌▌▌▌▌▌▌▌▌");
                 break;
             default: // Style == 1 or > 7
-                sb.registerNewTeam("hbr1").setSuffix(" §c|§8|||||||||");
-                sb.registerNewTeam("hbr2").setSuffix(" §c||§8||||||||");
-                sb.registerNewTeam("hbr3").setSuffix(" §e|||§8|||||||");
-                sb.registerNewTeam("hbr4").setSuffix(" §e||||§8||||||");
-                sb.registerNewTeam("hbr5").setSuffix(" §e|||||§8|||||");
-                sb.registerNewTeam("hbr6").setSuffix(" §a||||||§8||||");
-                sb.registerNewTeam("hbr7").setSuffix(" §a|||||||§8|||");
-                sb.registerNewTeam("hbr8").setSuffix(" §a||||||||§8||");
-                sb.registerNewTeam("hbr9").setSuffix(" §a|||||||||§8|");
-                sb.registerNewTeam("hbr10").setSuffix(" §a||||||||||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "1").setSuffix(" §c|§8|||||||||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "2").setSuffix(" §c||§8||||||||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "3").setSuffix(" §e|||§8|||||||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "4").setSuffix(" §e||||§8||||||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "5").setSuffix(" §e|||||§8|||||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "6").setSuffix(" §a||||||§8||||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "7").setSuffix(" §a|||||||§8|||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "8").setSuffix(" §a||||||||§8||");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "9").setSuffix(" §a|||||||||§8|");
+                sb.registerNewTeam(PLAYER_BAR_PREFIX + "10").setSuffix(" §a||||||||||");
                 break;
         }
     }

@@ -318,7 +318,7 @@ public final class EntityTrackerManager {
             final Team team =
                     plugin.getServer().getScoreboardManager().getMainScoreboard().getEntryTeam(entity.getName());
 
-            return team != null && team.getName().contains("hbr");
+            return team != null && PlayerBarManager.isHealthBar(team);
         } else
             return entity.getPersistentDataContainer().has(plugin.getNamespace(), PersistentDataType.BYTE);
     }
