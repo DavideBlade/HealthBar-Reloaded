@@ -1,0 +1,8 @@
+# HealthBar's config.yml in DisabledMobsTest, with only the settings the tests rely on. HealthBar adds every setting
+# missing here with its default value.
+mob-bars:
+  enable: true
+  show-condition: on-damage
+  # No bars in world_nether and on zombies; cows in the world "world" get one
+  disabled-worlds: world_nether
+  disabled-types: zombie

@@ -1,6 +1,5 @@
 package com.gmail.davideblade99.healthbar.api;
 
-import com.gmail.davideblade99.healthbar.HealthBar;
 import com.gmail.davideblade99.healthbar.TestSupport;
 import org.bukkit.entity.Cow;
 import org.junit.jupiter.api.AfterEach;
@@ -9,30 +8,48 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The methods of {@link HealthBarAPI}, on a cow, with the settings of {@value TestSupport#CONFIG}
+ * Tests the methods of {@link HealthBarAPI} that other plugins call on a mob, before and while the mob shows a bar.
+ * Each test calls them on a cow that a player hits. HealthBar runs with the settings of {@link #CONFIG}.
  *
  * @since 2.0.3
  */
 final class HealthBarAPITest {
 
-    private HealthBar healthBar;
+    /**
+     * Config file of this class
+     *
+     * @since 2.0.8
+     */
+    private static final String CONFIG = "config.health-bar-api.test.yml";
+
+    /**
+     * Name given to the cow in the tests of a named mob
+     *
+     * @since 2.0.8
+     */
+    private static final String COW_NAME = "Bessie";
+
+    private ServerMock server;
+    private PlayerMock player;
     private Cow cow;
 
     /**
-     * Starts a server with HealthBar and spawns a cow, in a world where mob bars are enabled
+     * Starts a server with HealthBar and a player, and spawns a cow
      *
      * @since 2.0.3
      */
     @BeforeEach
     void setUp() {
-        final ServerMock server = MockBukkit.mock();
-        healthBar = TestSupport.loadWithTestConfig(server);
+        server = MockBukkit.mock();
+        TestSupport.loadWithConfig(server, CONFIG);
         final WorldMock world = server.addSimpleWorld("world");
+        player = server.addPlayer();
         cow = world.spawn(world.getSpawnLocation(), Cow.class);
     }
 
@@ -48,49 +65,52 @@ final class HealthBarAPITest {
     }
 
     /**
-     * {@link HealthBarAPI#hasBar} is false before the cow is hit and true after
+     * Checks that {@link HealthBarAPI#hasBar} returns false before the player hits the cow and true after
      *
      * @since 2.0.3
      */
     @Test
-    @DisplayName("Checking hasBar() API")
+    @DisplayName("hasBar() tells whether a mob shows a bar")
     void hasBar() {
-        assertFalse(HealthBarAPI.hasBar(cow), "The entity does not have a bar");
-        healthBar.getEntityTrackerManager().registerMobHit(cow, true);
-        assertTrue(HealthBarAPI.hasBar(cow), "The entity has a bar");
+        assertFalse(HealthBarAPI.hasBar(cow), "The cow has a bar before being hit");
+
+        TestSupport.hitMob(server, player, cow);
+
+        assertTrue(HealthBarAPI.hasBar(cow), "The cow has no bar after being hit");
     }
 
     /**
-     * {@link HealthBarAPI#mobHideBar} removes the bar of a hit cow
+     * Checks that {@link HealthBarAPI#mobHideBar} removes the bar of a cow hit by the player
      *
      * @since 2.0.3
      */
     @Test
-    @DisplayName("Checking mobHideBar() API")
+    @DisplayName("mobHideBar() removes the bar of a mob")
     void mobHideBar() {
-        healthBar.getEntityTrackerManager().registerMobHit(cow, true);
-        assertTrue(HealthBarAPI.hasBar(cow), "The entity should have a bar");
+        TestSupport.hitMob(server, player, cow);
+        assertTrue(HealthBarAPI.hasBar(cow), "The cow has no bar after being hit");
+
         HealthBarAPI.mobHideBar(cow);
-        assertFalse(HealthBarAPI.hasBar(cow), "The entity still has the bar");
+
+        assertFalse(HealthBarAPI.hasBar(cow), "The cow still has the bar");
     }
 
     /**
-     * {@link HealthBarAPI#getMobName} returns the cow's custom name (none, then one set), also while the bar is shown
-     * in its place
+     * Checks that {@link HealthBarAPI#getMobName} returns no name for a cow without one, and the name of a named cow
+     * both before the player hits it and while the bar is shown in place of the name
      *
      * @since 2.0.3
      */
     @Test
-    @DisplayName("Checking getMobName() API")
+    @DisplayName("getMobName() returns the mob's own name, also while the bar is shown")
     void getMobName() {
-        assertFalse(HealthBarAPI.hasBar(cow));
-        assertEquals(cow.getCustomName(), HealthBarAPI.getMobName(cow), "Mismatch with the original custom entity name (= null)");
+        assertNull(HealthBarAPI.getMobName(cow), "The cow without a name has one");
 
-        final String customName = "test";
-        cow.setCustomName(customName);
-        assertEquals(cow.getCustomName(), HealthBarAPI.getMobName(cow), "Mismatch with the custom entity name (= " + customName + ")");
+        cow.setCustomName(COW_NAME);
+        assertEquals(COW_NAME, HealthBarAPI.getMobName(cow), "The name of the cow is not returned");
 
-        healthBar.getEntityTrackerManager().registerMobHit(cow, true);
-        assertEquals(customName, HealthBarAPI.getMobName(cow), "Mismatch with the custom entity name (= " + customName + ")");
+        TestSupport.hitMob(server, player, cow);
+        assertTrue(HealthBarAPI.hasBar(cow), "The cow has no bar after being hit");
+        assertEquals(COW_NAME, HealthBarAPI.getMobName(cow), "The name of the cow is lost while the bar is shown");
     }
 }

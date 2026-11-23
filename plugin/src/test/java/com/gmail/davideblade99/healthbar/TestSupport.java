@@ -1,6 +1,11 @@
 package com.gmail.davideblade99.healthbar;
 
 import com.gmail.davideblade99.healthbar.api.internal.BackendAPI;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.jetbrains.annotations.NotNull;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -8,24 +13,35 @@ import org.mockbukkit.mockbukkit.plugin.PluginManagerMock;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Objects;
 
 /**
- * Starts and stops HealthBar on a MockBukkit server
+ * Helpers for the tests that run HealthBar on a MockBukkit server. Each test starts HealthBar with a config file from
+ * {@code src/test/resources}, so that it states the settings it relies on instead of depending on the default ones.
  *
  * @since 2.0.7
  */
 public final class TestSupport {
 
     /**
-     * HealthBar's configuration in the tests, in the test resources
+     * Ticks that the server runs in a second, to convert the delays of the config files, which are in seconds
      *
-     * @since 2.0.7
+     * @since 2.0.8
      */
-    public static final String CONFIG = "config.test.yml";
+    private static final int TICKS_PER_SECOND = 20;
+
+    /**
+     * Damage dealt by {@link #hitMob(ServerMock, Player, LivingEntity)}
+     *
+     * @since 2.0.8
+     */
+    private static final double MELEE_DAMAGE = 2;
 
     /** Enforce non-instantiability with a private constructor */
     private TestSupport() {
@@ -33,26 +49,26 @@ public final class TestSupport {
     }
 
     /**
-     * Loads and enables HealthBar with {@value #CONFIG} as its config.yml, so that the tests do not depend on the
-     * default settings. The file is put in the plugin's folder before HealthBar is enabled, which reads it from there
-     * as on a real server.
+     * Loads and enables HealthBar with a file from {@code src/test/resources} as its config.yml. The file is copied
+     * into the plugin's folder before HealthBar is enabled, so that HealthBar reads it from there as on a real server,
+     * and the permissions of plugin.yml are registered, as a real server does for a plugin it loads.
      *
-     * @param server MockBukkit server
+     * @param server   MockBukkit server
+     * @param fileName Name of the file in {@code src/test/resources}
      *
      * @return The enabled plugin
      *
      * @see MockBukkit#load(Class)
      *
-     * @since 2.0.7
+     * @since 2.0.8
      */
     @NotNull
-    public static HealthBar loadWithTestConfig(@NotNull final ServerMock server) {
+    public static HealthBar loadWithConfig(@NotNull final ServerMock server, @NotNull final String fileName) {
         final PluginManagerMock pluginManager = server.getPluginManager();
         final HealthBar plugin = (HealthBar) pluginManager.loadPlugin(HealthBar.class, new Object[0]);
 
-        try (InputStream config = TestSupport.class.getResourceAsStream("/" + CONFIG)) {
-            Files.copy(Objects.requireNonNull(config, CONFIG + " not found"),
-                    plugin.getDataFolder().toPath().resolve("config.yml"));
+        try (InputStream config = openResource(fileName)) {
+            Files.copy(config, plugin.getDataFolder().toPath().resolve("config.yml"));
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -60,6 +76,55 @@ public final class TestSupport {
         plugin.getDescription().getPermissions().forEach(pluginManager::addPermission);
         pluginManager.enablePlugin(plugin);
         return plugin;
+    }
+
+    /**
+     * Reads {@code mob-bars.hide-delay-seconds} from the specified config {@code fileName}, so that a test waits for
+     * the configured delay
+     *
+     * @param fileName Name of the file in {@code src/test/resources}
+     *
+     * @return The hide delay of the mob bars, in ticks
+     *
+     * @throws IllegalArgumentException If the file does not set a positive hide delay
+     *
+     * @since 2.0.8
+     */
+    public static int mobBarHideDelayTicks(@NotNull final String fileName) {
+        final YamlConfiguration config;
+        try (Reader reader = new InputStreamReader(openResource(fileName), StandardCharsets.UTF_8)) {
+            config = YamlConfiguration.loadConfiguration(reader);
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+
+        final int seconds = config.getInt("mob-bars.hide-delay-seconds");
+        if (seconds <= 0)
+            throw new IllegalArgumentException(fileName + " does not set a positive mob-bars.hide-delay-seconds");
+
+        return seconds * TICKS_PER_SECOND;
+    }
+
+    /**
+     * Makes a player hit a mob in melee, dealing {@link #MELEE_DAMAGE} damage, in the order the server follows:
+     * <ol>
+     *     <li>fires an {@link EntityDamageByEntityEvent};</li>
+     *     <li>lowers the mob's health;</li>
+     *     <li>runs the next tick.</li>
+     * </ol>
+     *
+     * @param server MockBukkit server
+     * @param player Player who hits the mob
+     * @param mob    Mob hit by the player
+     *
+     * @since 2.0.8
+     */
+    public static void hitMob(@NotNull final ServerMock server, @NotNull final Player player,
+                              @NotNull final LivingEntity mob) {
+        server.getPluginManager().callEvent(
+                new EntityDamageByEntityEvent(player, mob, DamageCause.ENTITY_ATTACK, MELEE_DAMAGE));
+        mob.damage(MELEE_DAMAGE, player);
+        server.getScheduler().performOneTick();
     }
 
     /**
@@ -78,5 +143,21 @@ public final class TestSupport {
         } catch (final ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * Opens a file located in {@code src/test/resources}
+     *
+     * @param fileName Name of the file in {@code src/test/resources}
+     *
+     * @return The content of the file, to be closed by the caller
+     *
+     * @throws NullPointerException If the file is not in {@code src/test/resources}
+     *
+     * @since 2.0.8
+     */
+    @NotNull
+    private static InputStream openResource(@NotNull final String fileName) {
+        return Objects.requireNonNull(TestSupport.class.getResourceAsStream("/" + fileName), fileName + " not found");
     }
 }

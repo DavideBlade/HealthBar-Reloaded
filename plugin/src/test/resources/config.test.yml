@@ -1,8 +1,0 @@
-# HealthBar's config.yml in the tests. HealthBar adds every setting missing here with its default value.
-mob-bars:
-  enable: true
-  show-on-named-mobs: override
-  show-condition: on-damage
-  hide-delay-seconds: 3
-  disabled-worlds: world_nether
-  disabled-types: zombie
