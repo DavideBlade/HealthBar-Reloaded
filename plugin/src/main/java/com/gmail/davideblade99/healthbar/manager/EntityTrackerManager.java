@@ -454,7 +454,9 @@ public final class EntityTrackerManager {
     }
 
     /**
-     * Retrieves the original custom name that the entity had before the bar was appended
+     * Retrieves the original custom name of the entity, without the bar appended by this plugin.
+     * <p>
+     * Only the bar is stripped from the current name: the text that other plugins added before or after it is kept.
      *
      * @return The entity's custom name or {@code null} if it had none
      *
@@ -469,8 +471,16 @@ public final class EntityTrackerManager {
                 appendedBar == null)
             return customName;
 
-        // The bar is appended to the right, so only the last occurrence has to be replaced: the rest is not the bar
-        final String originalName = customName.replaceAll(" ?" + appendedBar.getBar() + "$", "");
+        final String bar = appendedBar.getBar();
+        final String appended = " " + bar;
+
+        // The bar is not searched with regular expressions, as it may contain special regex characters.
+        // The bar was appended to the custom name, but a third party may have prepended or appended text since then.
+        final int index = customName.lastIndexOf(appended);
+        if (index == -1)
+            return customName.equals(bar) ? null : customName; // Mob had no custom name or bar fully replaced by a third party
+
+        final String originalName = customName.substring(0, index) + customName.substring(index + appended.length());
         return originalName.isEmpty() ? null : originalName;
     }
 }

@@ -1,0 +1,13 @@
+# HealthBar's config.yml in NamedMobAppendTest for the bar made of "|", with only the settings the tests rely on.
+# HealthBar adds every setting missing here with its default value.
+mob-bars:
+  enable: true
+  # The bar is added after the name of a named mob
+  show-on-named-mobs: append
+  # Style 2 is made of "|", which is a special character in a regular expression
+  display-style: 2
+  show-condition: on-damage
+  hide-delay-seconds: 3
+  # Bars on every mob type and in every world, so that the cows of the tests get one
+  disabled-worlds: ''
+  disabled-types: ''

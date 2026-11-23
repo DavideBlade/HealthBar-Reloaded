@@ -1,0 +1,15 @@
+# HealthBar's config.yml in NamedMobAppendTest for the bar made of text, with only the settings the tests rely on.
+# HealthBar adds every setting missing here with its default value.
+mob-bars:
+  enable: true
+  # The bar is added after the name of a named mob
+  show-on-named-mobs: append
+  # The bar is a text with the special characters of a regular expression
+  text-mode: true
+  custom-text-enable: true
+  custom-text: '(hp) [{health}/{max}]'
+  show-condition: on-damage
+  hide-delay-seconds: 3
+  # Bars on every mob type and in every world, so that the cows of the tests get one
+  disabled-worlds: ''
+  disabled-types: ''
