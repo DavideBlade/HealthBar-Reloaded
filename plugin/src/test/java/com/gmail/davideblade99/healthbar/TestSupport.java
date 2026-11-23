@@ -19,6 +19,7 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Objects;
 
 /**
@@ -67,15 +68,29 @@ public final class TestSupport {
         final PluginManagerMock pluginManager = server.getPluginManager();
         final HealthBar plugin = (HealthBar) pluginManager.loadPlugin(HealthBar.class, new Object[0]);
 
-        try (InputStream config = openResource(fileName)) {
-            Files.copy(config, plugin.getDataFolder().toPath().resolve("config.yml"));
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        replaceConfig(plugin, fileName);
 
         plugin.getDescription().getPermissions().forEach(pluginManager::addPermission);
         pluginManager.enablePlugin(plugin);
         return plugin;
+    }
+
+    /**
+     * Overwrites the config.yml in HealthBar's folder with a file from {@code src/test/resources}, as an administrator
+     * does who edits it before a reload
+     *
+     * @param plugin   HealthBar
+     * @param fileName Name of the file in {@code src/test/resources}
+     *
+     * @since 2.0.8
+     */
+    public static void replaceConfig(@NotNull final HealthBar plugin, @NotNull final String fileName) {
+        try (InputStream config = openResource(fileName)) {
+            Files.copy(config, plugin.getDataFolder().toPath().resolve("config.yml"),
+                    StandardCopyOption.REPLACE_EXISTING);
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**

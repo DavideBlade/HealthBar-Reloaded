@@ -1,0 +1,11 @@
+# HealthBar's config.yml in ReloadTest for show-on-named-mobs: override, with only the settings the tests rely on.
+# HealthBar adds every setting missing here with its default value.
+mob-bars:
+  enable: true
+  # The bar takes the place of the name of a named mob
+  show-on-named-mobs: override
+  show-condition: on-damage
+  hide-delay-seconds: 3
+  # Bars on every mob type and in every world, so that the cows of the tests get one
+  disabled-worlds: ''
+  disabled-types: ''

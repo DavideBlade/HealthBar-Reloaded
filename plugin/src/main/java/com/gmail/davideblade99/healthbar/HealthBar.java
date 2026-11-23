@@ -109,9 +109,9 @@ public class HealthBar extends JavaPlugin {
      * Reloads the different configuration files
      */
     public void reloadConfigFromDisk() {
+        this.entityTrackerManager.removeAllMobHealthBars();
         this.settings = new Settings(this);
         this.playerBarManager.reload();
-        this.entityTrackerManager.removeAllMobHealthBars();
 
         showHealthBar();
     }
