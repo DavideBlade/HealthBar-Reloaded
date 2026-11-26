@@ -6,14 +6,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * The capitalization methods of {@link Utils}, on mob type names written as the plugin passes them
+ * Tests the methods of {@link Utils} that transform text
  *
  * @since 2.0.7
  */
 final class UtilsTest {
 
     /**
-     * {@link Utils#capitalize} upper-cases only the first character, as for the key of a mob type ("iron_golem")
+     * Checks that {@link Utils#capitalize} upper-cases the first character and leaves the rest of the string unchanged
      *
      * @since 2.0.7
      */
@@ -27,8 +27,8 @@ final class UtilsTest {
     }
 
     /**
-     * {@link Utils#capitalizeFully} turns a mob type name with spaces ("IRON GOLEM") into "Iron Golem", keeping the
-     * spaces as they are
+     * Checks that {@link Utils#capitalizeFully} upper-cases the first character of every word and lower-cases the
+     * rest, leaving the spaces unchanged
      *
      * @since 2.0.7
      */
@@ -40,5 +40,22 @@ final class UtilsTest {
         assertEquals("Cow", Utils.capitalizeFully("COW"));
         assertEquals("Elder  Guardian", Utils.capitalizeFully("ELDER  GUARDIAN"));
         assertEquals("", Utils.capitalizeFully(""));
+    }
+
+    /**
+     * Checks that {@link Utils#replaceSymbols} replaces every {@code [x]} with a full block ({@code █}) and every
+     * {@code [/]} with a half block ({@code ▌})
+     *
+     * @since 2.0.9
+     */
+    @Test
+    @DisplayName("replaceSymbols() turns [x] into a full block and [/] into a half block")
+    void replaceSymbolsBlocks() {
+        final String fullBlock = "\u2588";
+        final String halfBlock = "\u258C";
+
+        assertEquals(fullBlock, Utils.replaceSymbols("[x]"));
+        assertEquals(halfBlock, Utils.replaceSymbols("[/]"));
+        assertEquals(fullBlock + fullBlock + halfBlock, Utils.replaceSymbols("[x][x][/]"));
     }
 }

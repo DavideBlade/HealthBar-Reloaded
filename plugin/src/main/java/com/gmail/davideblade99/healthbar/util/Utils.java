@@ -39,7 +39,7 @@ public final class Utils {
         return ChatColor.translateAlternateColorCodes('&', input)
                 .replace("<3", "\u2764")
                 .replace("[x]", "\u2588")
-                .replace("[/]", "\u2588")
+                .replace("[/]", "\u258c")
                 .replace("[*]", "\u2605")
                 .replace("[p]", "\u25CF")
                 .replace("[+]", "\u25C6")
