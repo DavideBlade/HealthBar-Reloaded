@@ -86,11 +86,28 @@ final class HealthBarAPITest {
      */
     @Test
     @DisplayName("mobHideBar() removes the bar of a mob")
+    @SuppressWarnings("removal")
     void mobHideBar() {
         TestSupport.hitMob(server, player, cow);
         assertTrue(HealthBarAPI.hasBar(cow), "The cow has no bar after being hit");
 
         HealthBarAPI.mobHideBar(cow);
+
+        assertFalse(HealthBarAPI.hasBar(cow), "The cow still has the bar");
+    }
+
+    /**
+     * Checks that {@link HealthBarAPI#mobRemoveBar} removes the bar of a cow hit by the player
+     *
+     * @since 2.0.8
+     */
+    @Test
+    @DisplayName("mobRemoveBar() removes the bar of a mob")
+    void mobRemoveBar() {
+        TestSupport.hitMob(server, player, cow);
+        assertTrue(HealthBarAPI.hasBar(cow), "The cow has no bar after being hit");
+
+        HealthBarAPI.mobRemoveBar(cow);
 
         assertFalse(HealthBarAPI.hasBar(cow), "The cow still has the bar");
     }

@@ -26,12 +26,22 @@ public final class HealthBarAPI {
     }
 
     /**
-     * Hides the health bar restoring the custom name
-     *
-     * @param mob Mob whose health bar must be hidden
+     * @see #mobRemoveBar(LivingEntity)
      */
+    @Deprecated(since = "2.0.8", forRemoval = true)
     public static void mobHideBar(@NotNull final LivingEntity mob) {
-        BackendAPI.getImplementation().mobHideBar(mob);
+        mobRemoveBar(mob);
+    }
+
+    /**
+     * Removes the health bar restoring the custom name
+     *
+     * @param mob Mob whose health bar must be removed
+     *
+     * @since 2.0.8
+     */
+    public static void mobRemoveBar(@NotNull final LivingEntity mob) {
+        BackendAPI.getImplementation().mobRemoveBar(mob);
     }
 
     /**

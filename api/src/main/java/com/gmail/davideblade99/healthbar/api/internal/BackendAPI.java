@@ -29,9 +29,11 @@ public abstract class BackendAPI {
     public abstract boolean hasBar(@NotNull final LivingEntity entity);
 
     /**
-     * @see HealthBarAPI#mobHideBar(LivingEntity)
+     * @see HealthBarAPI#mobRemoveBar(LivingEntity)
+     *
+     * @since 2.0.8
      */
-    public abstract void mobHideBar(@NotNull final LivingEntity mob);
+    public abstract void mobRemoveBar(@NotNull final LivingEntity mob);
 
     /**
      * @see HealthBarAPI#getMobName(LivingEntity)
