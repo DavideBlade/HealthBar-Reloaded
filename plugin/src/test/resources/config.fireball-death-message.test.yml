@@ -1,0 +1,6 @@
+# HealthBar's config.yml in FireballDeathMessageTest, with only the settings the tests rely on. HealthBar adds every
+# setting missing here with its default value.
+# HealthBar rewrites the death messages of the players, as it does by default
+bar-in-death-messages: false
+# The tests do not contact SpigotMC
+check-for-updates: false

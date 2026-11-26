@@ -88,7 +88,7 @@ public final class PlayerDeathListener extends HealthBarListener {
                         if (projectileSource instanceof Player)
                             event.setDeathMessage(victim.getName() + " was fireballed by " + shooter.getName());
                         else
-                            event.setDeathMessage(victim.getName() + "was fireballed by " + getName(shooter));
+                            event.setDeathMessage(victim.getName() + " was fireballed by " + getName(shooter));
 
                         return;
                     }
