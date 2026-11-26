@@ -1,4 +1,4 @@
-# Spigot test servers for the latest and the oldest supported version
+# Test servers: Spigot for the latest and the oldest supported version, Paper for 1.21.11 (issue #38)
 name: healthbar-reloaded
 x-environment: &environment
   EULA: "TRUE"
@@ -34,6 +34,19 @@ services:
       - spigot-1.17.1:/data
       - *plugin
     stop_grace_period: 1m # Time to save the worlds
+  paper-1.21.11:
+    image: itzg/minecraft-server:2026.10.1-java21
+    environment:
+      <<: *environment
+      TYPE: PAPER
+      BUILD_FROM_SOURCE: "false" # Paper is downloaded, no BuildTools
+      VERSION: "1.21.11"
+    ports: ["127.0.0.1:25567:25565"]
+    volumes:
+      - paper-1.21.11:/data
+      - *plugin
+    stop_grace_period: 1m # Time to save the worlds
 volumes:
   spigot-26.3:
   spigot-1.17.1:
+  paper-1.21.11:
