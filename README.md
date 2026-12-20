@@ -6,25 +6,4 @@ I hope it can be as useful as it was years ago :) <br/><br/>
 
 #### New HealthBar page: https://www.spigotmc.org/resources/healthbar-reloaded.104616/
 
-#### API Javadoc for developers: https://ci.codemc.io/job/DavideBlade/job/HealthBar-Reloaded/javadoc/
-
-## Maven (API)
-```xml
-<repositories>
-    <repository>
-        <id>codemc-repo</id>
-        <url>https://repo.codemc.io/repository/maven-public/</url>
-    </repository>
-</repositories>
-```
-
-```xml
-<dependencies>
-    <dependency>
-        <groupId>com.gmail.davideblade99.healthbar</groupId>
-        <artifactId>healthbar-api</artifactId>
-        <version>2.0.9</version> <!-- Update the version to the latest one! -->
-        <scope>provided</scope>
-    </dependency>
-</dependencies>
-```
+#### API for developers: https://github.com/DavideBlade/HealthBar-Reloaded/wiki/API
