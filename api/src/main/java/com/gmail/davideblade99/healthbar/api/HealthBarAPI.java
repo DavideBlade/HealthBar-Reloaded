@@ -26,7 +26,13 @@ public final class HealthBarAPI {
     }
 
     /**
-     * @see #mobRemoveBar(LivingEntity)
+     * Removes the health bar of the mob and restores its custom name.
+     *
+     * @param mob mob whose health bar is removed
+     *
+     * @deprecated replaced by {@link #mobRemoveBar(LivingEntity)}, which does the same; this method will be removed
+     *
+     * @since 2.0
      */
     @Deprecated(since = "2.0.8", forRemoval = true)
     public static void mobHideBar(@NotNull final LivingEntity mob) {
