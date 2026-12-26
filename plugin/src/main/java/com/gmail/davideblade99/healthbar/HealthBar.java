@@ -8,10 +8,12 @@ import com.gmail.davideblade99.healthbar.hooks.MythicMobsHook;
 import com.gmail.davideblade99.healthbar.listener.*;
 import com.gmail.davideblade99.healthbar.manager.EntityTrackerManager;
 import com.gmail.davideblade99.healthbar.manager.PlayerBarManager;
+import com.gmail.davideblade99.healthbar.util.Utils;
 import dev.aurelium.auramobs.AuraMobs;
 import io.github.arcaneplugins.levelledmobs.LevelInterface;
 import io.lumine.mythic.bukkit.BukkitAPIHelper;
 import io.lumine.mythic.bukkit.MythicBukkit;
+import com.google.gson.Gson;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -24,12 +26,35 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
 /**
  * Main plugin class (not final: MockBukkit loads it through a subclass in the tests)
  */
 public class HealthBar extends JavaPlugin {
 
-    private final static String[] SUPPORTED_VERSIONS = {"1.17.1", "1.18", "1.19", "1.20", "1.21", "26.1", "26.2", "26.3"};
+    /**
+     * Name of the file, packed in the plugin's jar file, that lists the supported Minecraft versions.
+     * <p>
+     * The file is a JSON array of versions from the oldest to the newest, e.g.,
+     * {@code ["1.17.1", "1.18.2", "26.2", "26.4.1"]}. Each version is written {@code x.y} or {@code x.y.z}, e.g.,
+     * {@code 26.2} ({@code x} = 26, {@code y} = 2) or {@code 26.4.1} ({@code z} = 1); a missing {@code z} counts as 0.
+     * The supported versions go:
+     * <ul>
+     *     <li>from the first listed version, e.g., {@code 1.17.1} ({@code 1.17} is not supported);</li>
+     *     <li>up to every release with the same {@code x.y} as the last listed version, e.g., every {@code 26.4.x}
+     *     release for {@code 26.4.1}.</li>
+     * </ul>
+     * Every version between the two is supported, also when it is not listed, e.g., {@code 1.18.1}.
+     *
+     * @since 2.0.10
+     */
+    private static final String SUPPORTED_VERSIONS_FILE = "supported-versions.json";
     public final static String CHAT_PREFIX = "§2[§aHealthBar§2] ";
 
     private static HealthBar instance;
@@ -49,10 +74,13 @@ public class HealthBar extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        if (!supportedVersion()) {
+        if (!isSupported(Bukkit.getBukkitVersion())) {
+            final String[] supportedVersions = readSupportedVersions();
+            final int[] latestVersion = Utils.parseVersion(supportedVersions[supportedVersions.length - 1]);
+
             final ConsoleCommandSender console = Bukkit.getConsoleSender();
-            console.sendMessage("§cThis version of HealthBar has been tested on the following versions: " +
-                    String.join(", ", SUPPORTED_VERSIONS));
+            console.sendMessage("§cThis version of HealthBar supports Minecraft from " + supportedVersions[0] + " to " +
+                    latestVersion[0] + "." + latestVersion[1] + ".x");
             console.sendMessage("§cThe server is on a different version and the plugin may not work properly");
         }
 
@@ -177,15 +205,54 @@ public class HealthBar extends JavaPlugin {
     }
 
     /**
-     * @return true if the Minecraft server version is supported, otherwise false
+     * Reads the versions listed in {@value #SUPPORTED_VERSIONS_FILE}
+     *
+     * @return The listed versions, from the oldest to the newest, e.g., {@code 1.21.11}
+     *
+     * @throws IllegalStateException if the file is missing from the plugin's jar file
+     * @throws UncheckedIOException  if the file cannot be read
+     *
+     * @since 2.0.10
      */
-    private boolean supportedVersion() {
-        final String serverVersion = Bukkit.getBukkitVersion();
-        for (String version : SUPPORTED_VERSIONS)
-            if (serverVersion.startsWith(version + ".") || serverVersion.startsWith(version + "-"))
-                return true;
+    @NotNull
+    static String[] readSupportedVersions() {
+        try (InputStream input = HealthBar.class.getResourceAsStream("/" + SUPPORTED_VERSIONS_FILE)) {
+            if (input == null)
+                throw new IllegalStateException(SUPPORTED_VERSIONS_FILE + " is missing from the plugin's jar file");
 
-        return false;
+            return new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8), String[].class);
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Checks whether a Minecraft version is one of the supported versions, as {@value #SUPPORTED_VERSIONS_FILE} lists
+     * them
+     *
+     * @param bukkitVersion Version as {@link Bukkit#getBukkitVersion()} returns it, e.g., {@code 1.21.11-R0.1-SNAPSHOT}
+     *
+     * @return {@code true} if the version is supported, {@code false} if it is not or if it is not made of numbers
+     * separated by dots
+     *
+     * @throws IllegalStateException if {@value #SUPPORTED_VERSIONS_FILE} is missing from the plugin's jar file
+     * @throws UncheckedIOException  if {@value #SUPPORTED_VERSIONS_FILE} cannot be read
+     *
+     * @since 2.0.10
+     */
+    static boolean isSupported(@NotNull final String bukkitVersion) {
+        final int[] server = Utils.parseVersion(bukkitVersion);
+        if (server == null)
+            return false;
+
+        final String[] supportedVersions = readSupportedVersions();
+        final int[] oldestVersion = Utils.parseVersion(supportedVersions[0]);
+        final int[] latestVersion = Utils.parseVersion(supportedVersions[supportedVersions.length - 1]);
+
+        // Only the first two numbers (x.y) of the latest version limit the supported versions: every z release of x.y.z
+        // is supported
+        return Utils.compareVersions(server, oldestVersion) >= 0
+                && Utils.compareVersions(Arrays.copyOf(server, 2), Arrays.copyOf(latestVersion, 2)) <= 0;
     }
 
     /**

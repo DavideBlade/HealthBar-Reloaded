@@ -97,6 +97,13 @@
                     <include>LICENSE.txt</include>
                 </includes>
             </resource>
+            <!-- Defines the supported Minecraft versions -->
+            <resource>
+                <directory>../.github</directory>
+                <includes>
+                    <include>supported-versions.json</include>
+                </includes>
+            </resource>
         </resources>
 
         <plugins>
