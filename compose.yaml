@@ -14,14 +14,14 @@ x-plugin: &plugin
   target: /plugins/HealthBar-Reloaded.jar
   read_only: true
 services:
-  spigot-26.3:
+  spigot-26.4.1:
     image: itzg/minecraft-server:2026.10.1-java25-jdk
     environment:
       <<: *environment
-      VERSION: "26.3"
+      VERSION: "26.4.1"
     ports: ["127.0.0.1:25565:25565"]
     volumes:
-      - spigot-26.3:/data
+      - spigot-26.4.1:/data
       - *plugin
     stop_grace_period: 1m # Time to save the worlds
   spigot-1.17.1:
@@ -47,6 +47,6 @@ services:
       - *plugin
     stop_grace_period: 1m # Time to save the worlds
 volumes:
-  spigot-26.3:
+  spigot-26.4.1:
   spigot-1.17.1:
   paper-1.21.11:
