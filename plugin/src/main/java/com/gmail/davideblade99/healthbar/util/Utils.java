@@ -228,4 +228,53 @@ public final class Utils {
 
         return new String(chars);
     }
+
+    /**
+     * Splits a version into its numbers, ignoring everything from the first space, {@code -} or {@code _}
+     *
+     * @param version Version made of numbers separated by dots, e.g., {@code 2.0.10} or {@code 1.21.11-R0.1-SNAPSHOT}
+     *
+     * @return The numbers of the version, from the left, or {@code null} if it is not made of numbers separated by dots
+     *
+     * @since 2.0.10
+     */
+    @Nullable
+    public static int[] parseVersion(@NotNull final String version) {
+        final String[] parts = version.trim().split("[ _-]", 2)[0].split("\\.", -1);
+
+        final int[] numbers = new int[parts.length];
+        try {
+            for (int i = 0; i < parts.length; i++)
+                numbers[i] = Integer.parseInt(parts[i]);
+        } catch (final NumberFormatException e) {
+            return null;
+        }
+
+        return numbers;
+    }
+
+    /**
+     * Compares two versions number by number, from the left; a missing number counts as 0, so {@code 1.18} and
+     * {@code 1.18.0} are the same version
+     *
+     * @param first  Numbers of the first version, as {@link #parseVersion(String)} returns them
+     * @param second Numbers of the second version, as {@link #parseVersion(String)} returns them
+     *
+     * @return A negative number, zero or a positive number if {@code first} is older than, the same as or newer than
+     * {@code second}
+     *
+     * @since 2.0.10
+     */
+    public static int compareVersions(@NotNull final int[] first, @NotNull final int[] second) {
+        final int length = Math.max(first.length, second.length);
+        for (int i = 0; i < length; i++) {
+            final int firstPart = i < first.length ? first[i] : 0;
+            final int secondPart = i < second.length ? second[i] : 0;
+
+            if (firstPart != secondPart)
+                return Integer.compare(firstPart, secondPart);
+        }
+
+        return 0;
+    }
 }

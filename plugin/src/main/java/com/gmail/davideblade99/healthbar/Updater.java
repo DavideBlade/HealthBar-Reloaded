@@ -1,5 +1,6 @@
 package com.gmail.davideblade99.healthbar;
 
+import com.gmail.davideblade99.healthbar.util.Utils;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
@@ -92,45 +93,10 @@ public final class Updater {
         if (versionOfSpigot == null)
             return false;
 
-        final int[] found = parseVersion(versionOfSpigot);
-        final int[] current = parseVersion(pluginVersion);
-        if (found == null || current == null)
-            return false;
+        final int[] found = Utils.parseVersion(versionOfSpigot);
+        final int[] current = Utils.parseVersion(pluginVersion);
 
-        final int length = Math.max(found.length, current.length);
-        for (int i = 0; i < length; i++) {
-            final int foundPart = i < found.length ? found[i] : 0;
-            final int currentPart = i < current.length ? current[i] : 0;
-
-            if (foundPart != currentPart)
-                return foundPart > currentPart;
-        }
-
-        return false;
-    }
-
-    /**
-     * Splits a version into its numbers, ignoring everything from the first space, {@code -} or {@code _}
-     *
-     * @param version Version to split
-     *
-     * @return The numbers of the version, or {@code null} if it is not made of numbers separated by dots
-     *
-     * @since 2.0.8
-     */
-    @Nullable
-    private static int[] parseVersion(@NotNull final String version) {
-        final String[] parts = version.trim().split("[ _-]", 2)[0].split("\\.", -1);
-
-        final int[] numbers = new int[parts.length];
-        try {
-            for (int i = 0; i < parts.length; i++)
-                numbers[i] = Integer.parseInt(parts[i]);
-        } catch (final NumberFormatException e) {
-            return null;
-        }
-
-        return numbers;
+        return found != null && current != null && Utils.compareVersions(found, current) > 0;
     }
 
     /**
