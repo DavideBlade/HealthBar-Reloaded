@@ -17,7 +17,7 @@ public class DefaultBackendAPI extends BackendAPI {
     }
 
     /**
-     * @see BackendAPI#hasBar(LivingEntity)
+     * {@inheritDoc}
      */
     @Override
     public boolean hasBar(@NotNull final LivingEntity entity) {
@@ -25,9 +25,7 @@ public class DefaultBackendAPI extends BackendAPI {
     }
 
     /**
-     * @see BackendAPI#mobRemoveBar(LivingEntity)
-     *
-     * @since 2.0.8
+     * {@inheritDoc}
      */
     @Override
     public void mobRemoveBar(@NotNull final LivingEntity mob) {
@@ -35,7 +33,7 @@ public class DefaultBackendAPI extends BackendAPI {
     }
 
     /**
-     * @see BackendAPI#getMobName(LivingEntity)
+     * {@inheritDoc}
      */
     @Nullable
     @Override
