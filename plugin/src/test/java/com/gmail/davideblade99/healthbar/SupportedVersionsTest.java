@@ -4,6 +4,8 @@ import com.gmail.davideblade99.healthbar.util.Utils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.gmail.davideblade99.healthbar.TestSupport.PAPER_VERSION_SUFFIX;
+import static com.gmail.davideblade99.healthbar.TestSupport.SPIGOT_VERSION_SUFFIX;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,13 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @since 2.0.10
  */
 final class SupportedVersionsTest {
-
-    /**
-     * Suffix that {@link org.bukkit.Bukkit#getBukkitVersion()} appends to the Minecraft version
-     *
-     * @since 2.0.10
-     */
-    private static final String BUKKIT_VERSION_SUFFIX = "-R0.1-SNAPSHOT";
 
     /**
      * Versions listed in the file {@link HealthBar#SUPPORTED_VERSIONS_FILE} that defines the supported versions, in
@@ -57,7 +52,20 @@ final class SupportedVersionsTest {
     @DisplayName("Every listed version is supported")
     void listedVersionsAreSupported() {
         for (String version : SUPPORTED_VERSIONS)
-            assertTrue(HealthBar.isSupported(version + BUKKIT_VERSION_SUFFIX), version + " is not supported");
+            assertTrue(HealthBar.isSupported(version + SPIGOT_VERSION_SUFFIX), version + " is not supported");
+    }
+
+    /**
+     * Checks that {@link HealthBar#isSupported} accepts every version listed in
+     * {@link HealthBar#SUPPORTED_VERSIONS_FILE} as Paper 26.1 and later write it, e.g., {@code 26.4.1.build.93-beta}
+     *
+     * @since 2.0.10
+     */
+    @Test
+    @DisplayName("Every listed version is supported in the format of Paper 26.1 and later")
+    void listedVersionsAreSupportedOnPaper() {
+        for (String version : SUPPORTED_VERSIONS)
+            assertTrue(HealthBar.isSupported(version + PAPER_VERSION_SUFFIX), version + " is not supported on Paper");
     }
 
     /**
@@ -74,7 +82,7 @@ final class SupportedVersionsTest {
         final int lastDot = first.lastIndexOf('.');
         final String older = first.substring(0, lastDot + 1) + (Integer.parseInt(first.substring(lastDot + 1)) - 1);
 
-        assertFalse(HealthBar.isSupported(older + BUKKIT_VERSION_SUFFIX), older + " is supported");
+        assertFalse(HealthBar.isSupported(older + SPIGOT_VERSION_SUFFIX), older + " is supported");
     }
 
     /**
@@ -91,7 +99,7 @@ final class SupportedVersionsTest {
         final int patch = last.length > 2 ? last[2] : 0;
         final String nextPatch = last[0] + "." + last[1] + "." + (patch + 1);
 
-        assertTrue(HealthBar.isSupported(nextPatch + BUKKIT_VERSION_SUFFIX), nextPatch + " is not supported");
+        assertTrue(HealthBar.isSupported(nextPatch + SPIGOT_VERSION_SUFFIX), nextPatch + " is not supported");
     }
 
     /**
@@ -106,6 +114,6 @@ final class SupportedVersionsTest {
         final int[] last = Utils.parseVersion(SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]);
         final String nextMinor = last[0] + "." + (last[1] + 1);
 
-        assertFalse(HealthBar.isSupported(nextMinor + BUKKIT_VERSION_SUFFIX), nextMinor + " is supported");
+        assertFalse(HealthBar.isSupported(nextMinor + SPIGOT_VERSION_SUFFIX), nextMinor + " is supported");
     }
 }

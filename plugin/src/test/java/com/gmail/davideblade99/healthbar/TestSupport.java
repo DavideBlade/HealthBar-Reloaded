@@ -45,6 +45,22 @@ public final class TestSupport {
      */
     private static final double MELEE_DAMAGE = 2;
 
+    /**
+     * Suffix that {@link org.bukkit.Bukkit#getBukkitVersion()} appends to the Minecraft version on Spigot and on Paper
+     * before 26.1 (revision of the API, as a snapshot)
+     *
+     * @since 2.0.10
+     */
+    public static final String SPIGOT_VERSION_SUFFIX = "-R0.1-SNAPSHOT";
+
+    /**
+     * Suffix that {@link org.bukkit.Bukkit#getBukkitVersion()} appends to the Minecraft version on Paper 26.1 and later
+     * (build number and release channel)
+     *
+     * @since 2.0.10
+     */
+    public static final String PAPER_VERSION_SUFFIX = ".build.93-beta";
+
     /** Enforce non-instantiability with a private constructor */
     private TestSupport() {
         throw new IllegalAccessError();

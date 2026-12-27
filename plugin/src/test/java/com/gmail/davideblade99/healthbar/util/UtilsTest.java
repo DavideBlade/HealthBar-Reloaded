@@ -3,6 +3,8 @@ package com.gmail.davideblade99.healthbar.util;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.gmail.davideblade99.healthbar.TestSupport.PAPER_VERSION_SUFFIX;
+import static com.gmail.davideblade99.healthbar.TestSupport.SPIGOT_VERSION_SUFFIX;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -63,8 +65,8 @@ final class UtilsTest {
 
     /**
      * Checks that {@link Utils#parseVersion} returns the numbers between the dots from the left, ignores everything
-     * from the first space, {@code -} or {@code _}, and returns {@code null} when the rest is not made of numbers
-     * separated by dots
+     * from the first space, {@code -}, {@code _} or dot followed by a letter, and returns {@code null} when the rest is
+     * not made of numbers separated by dots
      *
      * @since 2.0.10
      */
@@ -73,10 +75,13 @@ final class UtilsTest {
     void parseVersion() {
         assertArrayEquals(new int[]{26, 4, 1}, Utils.parseVersion("26.4.1"));
         assertArrayEquals(new int[]{26, 2}, Utils.parseVersion("26.2"));
-        assertArrayEquals(new int[]{1, 21, 11}, Utils.parseVersion("1.21.11-R0.1-SNAPSHOT"));
+        assertArrayEquals(new int[]{1, 21, 11}, Utils.parseVersion("1.21.11" + SPIGOT_VERSION_SUFFIX));
         assertArrayEquals(new int[]{2, 0, 10}, Utils.parseVersion("2.0.10 beta"));
         assertArrayEquals(new int[]{2, 0}, Utils.parseVersion("2.0_dev"));
-        assertNull(Utils.parseVersion("1.x"));
+        assertArrayEquals(new int[]{26, 4, 1}, Utils.parseVersion("26.4.1" + PAPER_VERSION_SUFFIX));
+        assertArrayEquals(new int[]{1}, Utils.parseVersion("1.x"));
+        assertNull(Utils.parseVersion("x.1"));
+        assertNull(Utils.parseVersion("1.2x"));
         assertNull(Utils.parseVersion("1..2"));
         assertNull(Utils.parseVersion(""));
     }

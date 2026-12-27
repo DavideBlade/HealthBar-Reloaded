@@ -230,9 +230,11 @@ public final class Utils {
     }
 
     /**
-     * Splits a version into its numbers, ignoring everything from the first space, {@code -} or {@code _}
+     * Splits a version into its numbers, ignoring everything from the first space, {@code -}, {@code _} or dot
+     * followed by a letter
      *
-     * @param version Version made of numbers separated by dots, e.g., {@code 2.0.10} or {@code 1.21.11-R0.1-SNAPSHOT}
+     * @param version Version made of numbers separated by dots, e.g., {@code 2.0.10}, {@code 1.21.11-R0.1-SNAPSHOT} or
+     *                {@code 26.4.1.build.93-beta}
      *
      * @return The numbers of the version, from the left, or {@code null} if it is not made of numbers separated by dots
      *
@@ -240,12 +242,13 @@ public final class Utils {
      */
     @Nullable
     public static int[] parseVersion(@NotNull final String version) {
-        final String[] parts = version.trim().split("[ _-]", 2)[0].split("\\.", -1);
+        // Keeps the text before the first space, -, _ or dot followed by a letter, then splits it at every dot
+        final String[] versionParts = version.trim().split("[ _-]|\\.(?=\\p{Alpha})", 2)[0].split("\\.", -1);
 
-        final int[] numbers = new int[parts.length];
+        final int[] numbers = new int[versionParts.length];
         try {
-            for (int i = 0; i < parts.length; i++)
-                numbers[i] = Integer.parseInt(parts[i]);
+            for (int i = 0; i < versionParts.length; i++)
+                numbers[i] = Integer.parseInt(versionParts[i]);
         } catch (final NumberFormatException e) {
             return null;
         }
