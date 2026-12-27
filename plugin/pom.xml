@@ -103,6 +103,54 @@
         </resources>
 
         <plugins>
+            <!-- Stops the build when the Paper API that MockBukkit runs on in the tests is not the one this MockBukkit
+                 version is built for: this happens when only one of the two versions is updated (MockBukkit here,
+                 paper-api in the root pom.xml). MockBukkit names the version it is built for only in its jar manifest
+                 (Paper-Version field), not in its pom, so Maven cannot choose it or check it otherwise: the developer
+                 has to keep the two versions consistent by hand, which is error-prone.
+                 This check is needed until my pull request #1709 to MockBukkit is merged -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>check-mockbukkit-paper-api</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <!-- Without tests there is no MockBukkit to check, so the check is skipped -->
+                            <skip>${maven.test.skip}</skip>
+                            <target>
+                                <!-- Paper-Version from the manifest of the MockBukkit jar on the test classpath -->
+                                <pathconvert property="mockbukkit.jar" refid="maven.test.classpath" setonempty="false">
+                                    <regexpmapper from="^(.*[/\\]mockbukkit-v[^/\\]+\.jar)$" to="\1"/>
+                                </pathconvert>
+                                <fail unless="mockbukkit.jar" message="MockBukkit is not on the test classpath"/>
+                                <loadproperties prefix="mockbukkit">
+                                    <zipentry zipfile="${mockbukkit.jar}" name="META-INF/MANIFEST.MF"/>
+                                </loadproperties>
+                                <fail unless="mockbukkit.Paper-Version"
+                                      message="${mockbukkit.jar} does not name its Paper API version (Paper-Version)"/>
+                                <!-- Version of the Paper API on the test classpath, from its folder in the Maven repository -->
+                                <pathconvert property="test.paper-api.version" refid="maven.test.classpath">
+                                    <regexpmapper from="[/\\]paper-api[/\\]([^/\\]+)[/\\][^/\\]+\.jar$" to="\1"/>
+                                </pathconvert>
+                                <fail message="MockBukkit ${mockbukkit.MockBukkit-Version} is built for Paper API ${mockbukkit.Paper-Version}, but the tests use Paper API ${test.paper-api.version}: change the paper-api version in pom.xml">
+                                    <condition>
+                                        <not>
+                                            <equals arg1="${test.paper-api.version}" arg2="${mockbukkit.Paper-Version}"/>
+                                        </not>
+                                    </condition>
+                                </fail>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- In the tests the server is MockBukkit (Paper API): keep the Spigot API off the test classpath -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
