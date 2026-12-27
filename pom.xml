@@ -56,7 +56,7 @@
     </modules>
 
     <repositories>
-        <!-- PaperMC (Paper API, needed by MockBukkit in the tests) -->
+        <!-- PaperSpigot -->
         <repository>
             <id>papermc</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
@@ -116,6 +116,16 @@
                 <version>${spigot-api.version}-R0.1-SNAPSHOT</version>
                 <type>jar</type>
                 <scope>provided</scope>
+            </dependency>
+
+            <!-- The Paper API that MockBukkit uses to run the tests (once my MockBukkit pull request #1709 is merged,
+                 this entry is replaced by importing MockBukkit's pom). To COMPILE the code against any Paper version,
+                 run Maven with -Dpaper-api.version=<version> (paper-api profile) -->
+            <dependency>
+                <groupId>io.papermc.paper</groupId>
+                <artifactId>paper-api</artifactId>
+                <version>1.21.11-R0.1-SNAPSHOT</version>
+                <scope>test</scope>
             </dependency>
 
             <dependency>
@@ -212,6 +222,57 @@
     </dependencies>
 
     <profiles>
+        <!-- Profiles to choose which API (Spigot or Paper) the code compiles against. Both APIs are in <profiles>
+             instead of <dependencies> because Maven can add a dependency but not remove one written in a pom -->
+        <profile>
+            <id>spigot-api</id>
+            <!-- Without -Dpaper-api.version on the command line: the code compiles against the Spigot API -->
+            <activation>
+                <property>
+                    <name>!paper-api.version</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>org.spigotmc</groupId>
+                    <artifactId>spigot-api</artifactId>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>paper-api</id>
+            <!-- With -Dpaper-api.version=<version of paper-api, e.g., 1.21.11-R0.1-SNAPSHOT> on the command line: the
+                 code compiles against that Paper API version -->
+            <activation>
+                <property>
+                    <name>paper-api.version</name>
+                </property>
+            </activation>
+            <properties>
+                <!-- This profile is used to compile, not to test (the tests run on the Paper API version that MockBukkit
+                     uses), so the tests are skipped -->
+                <maven.test.skip>true</maven.test.skip>
+            </properties>
+            <!-- Replaces the version and scope of the paper-api entry in the <dependencyManagement>, so that Maven
+                 compiles against the given version instead of the one MockBukkit uses for the tests -->
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>io.papermc.paper</groupId>
+                        <artifactId>paper-api</artifactId>
+                        <version>${paper-api.version}</version>
+                        <scope>provided</scope>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+            <dependencies>
+                <dependency>
+                    <groupId>io.papermc.paper</groupId>
+                    <artifactId>paper-api</artifactId>
+                </dependency>
+            </dependencies>
+        </profile>
+
         <!-- Skip javadoc generation -->
         <profile>
             <id>no-javadoc</id>

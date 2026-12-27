@@ -49,26 +49,35 @@ jobs:
     name: Supported versions
     runs-on: ubuntu-latest
     outputs:
-      list: ${{ steps.read.outputs.list }}
+      spigot: ${{ steps.spigot.outputs.spigot }}
+      paper: ${{ steps.paper.outputs.paper }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Read the list
-        id: read
-        run: echo "list=$(jq -c . .github/supported-versions.json)" >> "$GITHUB_OUTPUT"
+      # Unlike Paper's, the Spigot API of a listed version has the same version number: nothing to look up
+      - name: Find the Spigot API releases
+        id: spigot
+        run: |
+          echo "spigot=$(jq -c 'map({version: .})' .github/supported-versions.json)" >> "$GITHUB_OUTPUT"
 
-  # A method missing in an old API, or removed from a new one, is a compile error here
-  api:
-    name: Spigot API ${{ matrix.version }}
+      # The Paper API release of each listed version, read from PaperMC's Maven repository
+      - name: Find the Paper API releases
+        id: paper
+        run: echo "paper=$(python3 .github/scripts/paper-api-versions.py .github/supported-versions.json)" >> "$GITHUB_OUTPUT"
+
+  # Checks that the plugin compiles against every supported Spigot version: a method missing in an old Spigot API, or
+  # removed from a new one, is a compile error here
+  spigot-api:
+    name: Spigot API ${{ matrix.spigot.version }}
     needs: versions
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        version: ${{ fromJSON(needs.versions.outputs.list) }}
+        spigot: ${{ fromJSON(needs.versions.outputs.spigot) }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,10 +91,42 @@ jobs:
           java-version: 25
           cache: maven
 
+      # -Dspigot-api.version replaces the Spigot API version in the pom.xml, so the code can be compiled against each
+      # supported version
       - name: Compile against this API
         env:
-          VERSION: ${{ matrix.version }}
+          VERSION: ${{ matrix.spigot.version }}
         run: ./mvnw -B -ntp -Dspigot-api.version="$VERSION" compile
+
+  # Since the hard fork from Spigot (1.21.4) the Paper API can differ from the Spigot API in any method, so the code is
+  # also compiled against it: a Spigot method that Paper removed or changed is a compile error here
+  paper-api:
+    name: Paper API ${{ matrix.paper.version }}
+    needs: versions
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        paper: ${{ fromJSON(needs.versions.outputs.paper) }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      # -Dpaper-api.version specifies the Paper API version to compile against, so that each supported version can be
+      # verified
+      - name: Compile against this API
+        env:
+          PAPER_API: ${{ matrix.paper.artifact }}
+        run: ./mvnw -B -ntp -Dpaper-api.version="$PAPER_API" compile
 
   # The jar must run on every Java that a supported server accepts, from Java 17 (the minimum the Spigot page states) up.
   # For each Minecraft version, BuildTools publishes the Java versions that server accepts, as class file versions
@@ -97,14 +138,14 @@ jobs:
     steps:
       - name: Compare the jar with each server
         env:
-          VERSIONS: ${{ needs.versions.outputs.list }}
+          VERSIONS: ${{ needs.versions.outputs.spigot }}
           CLASS_VERSION: ${{ needs.build.outputs.class-version }}
           MIN_JAVA: 61 # Java 17
         run: |
           echo "| Server | Java it accepts | Runs the jar (Java $((CLASS_VERSION - 44))) on all of them, from Java $((MIN_JAVA - 44))? |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
           failed=0
-          for version in $(echo "$VERSIONS" | jq -r '.[]'); do
+          for version in $(echo "$VERSIONS" | jq -r '.[].version'); do
             range=$(curl -fsSL "https://hub.spigotmc.org/versions/$version.json" | jq -r '.javaVersions | "\(.[0]) \(.[1])"')
             set -- $range
             # The oldest Java an owner of this server may use: the server's own minimum, but never below MIN_JAVA

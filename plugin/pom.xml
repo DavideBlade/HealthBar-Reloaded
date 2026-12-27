@@ -19,8 +19,7 @@
     </properties>
 
     <dependencies>
-        <!-- Test server. Declared before spigot-api: when two dependencies bring the same library (e.g. Guava), Maven
-             takes the version of the first one declared, and MockBukkit needs the newer ones that Paper brings -->
+        <!-- Test server: a mock of a Paper server -->
         <dependency>
             <groupId>org.mockbukkit.mockbukkit</groupId>
             <artifactId>mockbukkit-v1.21</artifactId>
@@ -28,16 +27,13 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Paper API used by MockBukkit, or to compile HealthBar code against it with -Dpaper-api.version. Since Maven
+             takes each class only from the first dependency that contains it, this dependency is declared at the top,
+             so that Maven always uses the libraries in the versions that this Paper API includes instead of the other
+             versions contained in some other dependencies (e.g., Mythic-Dist contains another version of Guava) -->
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>1.21.11-R0.1-SNAPSHOT</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.spigotmc</groupId>
-            <artifactId>spigot-api</artifactId>
         </dependency>
 
         <dependency>

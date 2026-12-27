@@ -13,13 +13,6 @@
     <artifactId>healthbar-api</artifactId>
     <name>HealthBar API</name>
 
-    <dependencies>
-        <dependency>
-            <groupId>org.spigotmc</groupId>
-            <artifactId>spigot-api</artifactId>
-        </dependency>
-    </dependencies>
-
     <build>
         <plugins>
             <!-- Makes the compiler check the javadoc in every build -->
