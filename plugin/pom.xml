@@ -22,8 +22,8 @@
         <!-- Test server: a mock of a Paper server -->
         <dependency>
             <groupId>org.mockbukkit.mockbukkit</groupId>
-            <artifactId>mockbukkit-v1.21</artifactId>
-            <version>4.116.3</version>
+            <artifactId>mockbukkit-v26.3</artifactId>
+            <version>4.134.1</version>
             <scope>test</scope>
         </dependency>
 

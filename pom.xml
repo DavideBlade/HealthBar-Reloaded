@@ -46,8 +46,8 @@
 
         <spigot-api.version>1.17</spigot-api.version>
 
-        <!-- Tests run on MockBukkit, which is built for Java 21: only the test classes target 21 -->
-        <maven.compiler.testRelease>21</maven.compiler.testRelease>
+        <!-- Tests run on MockBukkit, which is built for Java 25: only the test classes target 25 -->
+        <maven.compiler.testRelease>25</maven.compiler.testRelease>
     </properties>
 
     <modules>
@@ -124,7 +124,7 @@
             <dependency>
                 <groupId>io.papermc.paper</groupId>
                 <artifactId>paper-api</artifactId>
-                <version>1.21.11-R0.1-SNAPSHOT</version>
+                <version>26.3.build.272-stable</version>
                 <scope>test</scope>
             </dependency>
 
