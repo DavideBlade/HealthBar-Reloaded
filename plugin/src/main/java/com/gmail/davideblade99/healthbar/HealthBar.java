@@ -14,6 +14,8 @@ import io.github.arcaneplugins.levelledmobs.LevelInterface;
 import io.lumine.mythic.bukkit.BukkitAPIHelper;
 import io.lumine.mythic.bukkit.MythicBukkit;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -33,6 +35,7 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Main plugin class (not final: MockBukkit loads it through a subclass in the tests)
@@ -40,12 +43,14 @@ import java.util.Arrays;
 public class HealthBar extends JavaPlugin {
 
     /**
-     * Name of the file, packed in the plugin's jar file, that lists the supported Minecraft versions.
+     * Name of the file, packed in the plugin's jar file, that lists the supported Minecraft versions of each
+     * {@link Platform}.
      * <p>
-     * The file is a JSON array of versions from the oldest to the newest, e.g.,
-     * {@code ["1.17.1", "1.18.2", "26.2", "26.4.1"]}. Each version is written {@code x.y} or {@code x.y.z}, e.g.,
+     * The file is a JSON object with an array of versions for each platform, from the oldest to the newest version,
+     * e.g., {@code {"spigot": ["1.17.1", "1.18.2", "26.4.1"], "paper": ["1.17.1", "1.18.2", "26.2"]}}; each array is
+     * named after its {@link Platform} in lower case. Each version is written {@code x.y} or {@code x.y.z}, e.g.,
      * {@code 26.2} ({@code x} = 26, {@code y} = 2) or {@code 26.4.1} ({@code z} = 1); a missing {@code z} counts as 0.
-     * The supported versions go:
+     * The supported versions of a platform go:
      * <ul>
      *     <li>from the first listed version, e.g., {@code 1.17.1} ({@code 1.17} is not supported);</li>
      *     <li>up to every release with the same {@code x.y} as the last listed version, e.g., every {@code 26.4.x}
@@ -76,17 +81,24 @@ public class HealthBar extends JavaPlugin {
     @Override
     public void onEnable() {
         final ConsoleCommandSender console = Bukkit.getConsoleSender();
-        try {
-            if (!isSupported(Bukkit.getBukkitVersion())) {
-                final String[] supportedVersions = readSupportedVersions();
-                final int[] latestVersion = Utils.parseVersion(supportedVersions[supportedVersions.length - 1]);
+        final Platform platform = Platform.fromServerName(Bukkit.getName());
+        if (platform == null) {
+            console.sendMessage("§cThis version of HealthBar does not support " + Bukkit.getName() +
+                    ": the plugin may not work properly");
+        } else {
+            try {
+                if (!isSupported(platform, Bukkit.getBukkitVersion())) {
+                    final String[] supportedVersions = readSupportedVersions(platform);
+                    final int[] latestVersion = Utils.parseVersion(supportedVersions[supportedVersions.length - 1]);
 
-                console.sendMessage("§cThis version of HealthBar supports Minecraft from " + supportedVersions[0] +
-                        " to " + latestVersion[0] + "." + latestVersion[1] + ".x");
-                console.sendMessage("§cThe server is on a different version and the plugin may not work properly");
+                    console.sendMessage("§cOn " + Utils.capitalizeFully(platform.name()) + ", this version of " +
+                            "HealthBar supports Minecraft from " + supportedVersions[0] + " to " + latestVersion[0] +
+                            "." + latestVersion[1] + ".x");
+                    console.sendMessage("§cThe server is on a different version and the plugin may not work properly");
+                }
+            } catch (final IllegalStateException | UncheckedIOException | JsonParseException e) {
+                console.sendMessage("§cCannot check the Minecraft version of the server: " + e.getMessage());
             }
-        } catch (final IllegalStateException | UncheckedIOException | JsonParseException e) {
-            console.sendMessage("§cCannot check the Minecraft version of the server: " + e.getMessage());
         }
 
         instance = this;
@@ -210,26 +222,34 @@ public class HealthBar extends JavaPlugin {
     }
 
     /**
-     * Reads the versions listed in {@value #SUPPORTED_VERSIONS_FILE}
+     * Reads the supported versions of a platform listed in {@value #SUPPORTED_VERSIONS_FILE}
+     *
+     * @param platform Platform whose versions are read
      *
      * @return The listed versions, from the oldest to the newest, e.g., {@code 1.21.11}
      *
-     * @throws IllegalStateException if the file is missing from the plugin's jar file or lists no version
+     * @throws IllegalStateException if the file is missing from the plugin's jar file or lists no version for the
+     *                               platform
      * @throws UncheckedIOException  if the file cannot be read
-     * @throws JsonParseException    if the file is not a JSON array of strings
+     * @throws JsonParseException    if the file is not a JSON object or the platform's versions are not an array of
+     *                               strings
      *
      * @since 2.0.10
      */
     @NotNull
-    static String[] readSupportedVersions() {
+    static String[] readSupportedVersions(@NotNull final Platform platform) {
         try (InputStream input = HealthBar.class.getResourceAsStream("/" + SUPPORTED_VERSIONS_FILE)) {
             if (input == null)
                 throw new IllegalStateException(SUPPORTED_VERSIONS_FILE + " is missing from the plugin's jar file");
 
-            final String[] versions = new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8),
-                    String[].class);
+            final Gson gson = new Gson();
+            final JsonObject platforms = gson.fromJson(new InputStreamReader(input, StandardCharsets.UTF_8),
+                    JsonObject.class);
+            final JsonElement platformVersions =
+                    platforms == null ? null : platforms.get(platform.name().toLowerCase(Locale.ROOT));
+            final String[] versions = platformVersions == null ? null : gson.fromJson(platformVersions, String[].class);
             if (versions == null || versions.length == 0)
-                throw new IllegalStateException(SUPPORTED_VERSIONS_FILE + " lists no version");
+                throw new IllegalStateException(SUPPORTED_VERSIONS_FILE + " lists no version for " + platform);
 
             return versions;
         } catch (final IOException e) {
@@ -238,27 +258,29 @@ public class HealthBar extends JavaPlugin {
     }
 
     /**
-     * Checks whether a Minecraft version is one of the supported versions, as {@value #SUPPORTED_VERSIONS_FILE} lists
-     * them
+     * Checks whether a Minecraft version is one of the supported versions of a platform, as
+     * {@value #SUPPORTED_VERSIONS_FILE} lists them
      *
+     * @param platform      Platform of the server
      * @param bukkitVersion Version as {@link Bukkit#getBukkitVersion()} returns it, e.g., {@code 1.21.11-R0.1-SNAPSHOT}
      *
      * @return {@code true} if the version is supported, {@code false} if it is not or if it is not made of numbers
      * separated by dots
      *
      * @throws IllegalStateException if {@value #SUPPORTED_VERSIONS_FILE} is missing from the plugin's jar file or
-     *                               lists no version
+     *                               lists no version for the platform
      * @throws UncheckedIOException  if {@value #SUPPORTED_VERSIONS_FILE} cannot be read
-     * @throws JsonParseException    if {@value #SUPPORTED_VERSIONS_FILE} is not a JSON array of strings
+     * @throws JsonParseException    if {@value #SUPPORTED_VERSIONS_FILE} is not a JSON object or the platform's
+     *                               versions are not an array of strings
      *
      * @since 2.0.10
      */
-    static boolean isSupported(@NotNull final String bukkitVersion) {
+    static boolean isSupported(@NotNull final Platform platform, @NotNull final String bukkitVersion) {
         final int[] server = Utils.parseVersion(bukkitVersion);
         if (server == null)
             return false;
 
-        final String[] supportedVersions = readSupportedVersions();
+        final String[] supportedVersions = readSupportedVersions(platform);
         final int[] oldestVersion = Utils.parseVersion(supportedVersions[0]);
         final int[] latestVersion = Utils.parseVersion(supportedVersions[supportedVersions.length - 1]);
 

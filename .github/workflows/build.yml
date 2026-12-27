@@ -61,12 +61,15 @@ jobs:
       - name: Find the Spigot API releases
         id: spigot
         run: |
-          echo "spigot=$(jq -c 'map({version: .})' .github/supported-versions.json)" >> "$GITHUB_OUTPUT"
+          spigot=$(jq -c '.spigot | map({version: .})' .github/supported-versions.json)
+          echo "spigot=$spigot" >> "$GITHUB_OUTPUT"
 
-      # The Paper API release of each listed version, read from PaperMC's Maven repository
+      # The Paper API release of each listed Paper version, read from PaperMC's Maven repository
       - name: Find the Paper API releases
         id: paper
-        run: echo "paper=$(python3 .github/scripts/paper-api-versions.py .github/supported-versions.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          paper=$(python3 .github/scripts/paper-api-versions.py .github/supported-versions.json)
+          echo "paper=$paper" >> "$GITHUB_OUTPUT"
 
   # Checks that the plugin compiles against every supported Spigot version: a method missing in an old Spigot API, or
   # removed from a new one, is a compile error here
