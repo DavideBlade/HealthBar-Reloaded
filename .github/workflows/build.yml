@@ -21,8 +21,6 @@ jobs:
   build:
     name: Build and tests
     runs-on: ubuntu-latest
-    outputs:
-      class-version: ${{ steps.bytecode.outputs.class-version }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,9 +37,9 @@ jobs:
       - name: Build and run the tests
         run: ./mvnw -B -ntp verify
 
-      - name: Find the Java version the jar needs
-        id: bytecode
-        run: python3 .github/scripts/class-version.py plugin/target/HealthBar-Reloaded.jar >> "$GITHUB_OUTPUT"
+      # Validates that the Java version the jar needs is accepted by every Minecraft version listed as supported
+      - name: Check the Java version of the jar
+        run: python3 .github/scripts/check-java.py plugin/target/HealthBar-Reloaded.jar .github/supported-versions.json
 
   # Supported Minecraft versions: the oldest one exactly, then the last release of every later major version. Kept in
   # one file so that every job uses the same list.
@@ -130,38 +128,3 @@ jobs:
         env:
           PAPER_API: ${{ matrix.paper.artifact }}
         run: ./mvnw -B -ntp -Dpaper-api.version="$PAPER_API" compile
-
-  # The jar must run on every Java that a supported server accepts, from Java 17 (the minimum the Spigot page states) up.
-  # For each Minecraft version, BuildTools publishes the Java versions that server accepts, as class file versions
-  # (60 = Java 16, 61 = Java 17, 65 = Java 21).
-  java:
-    name: Java of the supported servers
-    needs: [versions, build]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Compare the jar with each server
-        env:
-          VERSIONS: ${{ needs.versions.outputs.spigot }}
-          CLASS_VERSION: ${{ needs.build.outputs.class-version }}
-          MIN_JAVA: 61 # Java 17
-        run: |
-          echo "| Server | Java it accepts | Runs the jar (Java $((CLASS_VERSION - 44))) on all of them, from Java $((MIN_JAVA - 44))? |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
-          failed=0
-          for version in $(echo "$VERSIONS" | jq -r '.[].version'); do
-            range=$(curl -fsSL "https://hub.spigotmc.org/versions/$version.json" | jq -r '.javaVersions | "\(.[0]) \(.[1])"')
-            set -- $range
-            # The oldest Java an owner of this server may use: the server's own minimum, but never below MIN_JAVA
-            oldest=$(( $1 > MIN_JAVA ? $1 : MIN_JAVA ))
-            runs=no
-            if [ "$oldest" -gt "$2" ]; then
-              echo "::error::Spigot $version runs only on Java $(($1 - 44)) to $(($2 - 44)), older than Java $((MIN_JAVA - 44))"
-            elif [ "$CLASS_VERSION" -gt "$oldest" ]; then
-              echo "::error::Spigot $version accepts Java $((oldest - 44)), the jar needs Java $((CLASS_VERSION - 44))"
-            else
-              runs=yes
-            fi
-            [ "$runs" = yes ] || failed=1
-            echo "| $version | $(($1 - 44)) to $(($2 - 44)) | $runs |" >> "$GITHUB_STEP_SUMMARY"
-          done
-          exit $failed
