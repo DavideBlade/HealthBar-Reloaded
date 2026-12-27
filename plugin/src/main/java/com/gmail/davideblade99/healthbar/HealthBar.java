@@ -14,6 +14,7 @@ import io.github.arcaneplugins.levelledmobs.LevelInterface;
 import io.lumine.mythic.bukkit.BukkitAPIHelper;
 import io.lumine.mythic.bukkit.MythicBukkit;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -74,14 +75,18 @@ public class HealthBar extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        if (!isSupported(Bukkit.getBukkitVersion())) {
-            final String[] supportedVersions = readSupportedVersions();
-            final int[] latestVersion = Utils.parseVersion(supportedVersions[supportedVersions.length - 1]);
+        final ConsoleCommandSender console = Bukkit.getConsoleSender();
+        try {
+            if (!isSupported(Bukkit.getBukkitVersion())) {
+                final String[] supportedVersions = readSupportedVersions();
+                final int[] latestVersion = Utils.parseVersion(supportedVersions[supportedVersions.length - 1]);
 
-            final ConsoleCommandSender console = Bukkit.getConsoleSender();
-            console.sendMessage("§cThis version of HealthBar supports Minecraft from " + supportedVersions[0] + " to " +
-                    latestVersion[0] + "." + latestVersion[1] + ".x");
-            console.sendMessage("§cThe server is on a different version and the plugin may not work properly");
+                console.sendMessage("§cThis version of HealthBar supports Minecraft from " + supportedVersions[0] +
+                        " to " + latestVersion[0] + "." + latestVersion[1] + ".x");
+                console.sendMessage("§cThe server is on a different version and the plugin may not work properly");
+            }
+        } catch (final IllegalStateException | UncheckedIOException | JsonParseException e) {
+            console.sendMessage("§cCannot check the Minecraft version of the server: " + e.getMessage());
         }
 
         instance = this;
@@ -209,8 +214,9 @@ public class HealthBar extends JavaPlugin {
      *
      * @return The listed versions, from the oldest to the newest, e.g., {@code 1.21.11}
      *
-     * @throws IllegalStateException if the file is missing from the plugin's jar file
+     * @throws IllegalStateException if the file is missing from the plugin's jar file or lists no version
      * @throws UncheckedIOException  if the file cannot be read
+     * @throws JsonParseException    if the file is not a JSON array of strings
      *
      * @since 2.0.10
      */
@@ -220,7 +226,12 @@ public class HealthBar extends JavaPlugin {
             if (input == null)
                 throw new IllegalStateException(SUPPORTED_VERSIONS_FILE + " is missing from the plugin's jar file");
 
-            return new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8), String[].class);
+            final String[] versions = new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8),
+                    String[].class);
+            if (versions == null || versions.length == 0)
+                throw new IllegalStateException(SUPPORTED_VERSIONS_FILE + " lists no version");
+
+            return versions;
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -235,8 +246,10 @@ public class HealthBar extends JavaPlugin {
      * @return {@code true} if the version is supported, {@code false} if it is not or if it is not made of numbers
      * separated by dots
      *
-     * @throws IllegalStateException if {@value #SUPPORTED_VERSIONS_FILE} is missing from the plugin's jar file
+     * @throws IllegalStateException if {@value #SUPPORTED_VERSIONS_FILE} is missing from the plugin's jar file or
+     *                               lists no version
      * @throws UncheckedIOException  if {@value #SUPPORTED_VERSIONS_FILE} cannot be read
+     * @throws JsonParseException    if {@value #SUPPORTED_VERSIONS_FILE} is not a JSON array of strings
      *
      * @since 2.0.10
      */
