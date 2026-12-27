@@ -10,8 +10,16 @@ import org.jetbrains.annotations.NotNull;
  */
 public class BarHideEvent extends Event {
 
+    /**
+     * Listeners of the event, as Bukkit requires
+     */
     private static final HandlerList handlers = new HandlerList();
 
+    /**
+     * Player whose health bar has been hidden
+     *
+     * @since 2.0
+     */
     private final OfflinePlayer player;
 
     /**

@@ -16,6 +16,10 @@ import org.jetbrains.annotations.Nullable;
  * @since 2.0
  */
 public abstract class BackendAPI {
+    /**
+     * Implementation of the methods of {@link HealthBarAPI}, set with {@link #setImplementation(BackendAPI)}, or
+     * {@code null} before it is set
+     */
     private static BackendAPI implementation;
 
     /**

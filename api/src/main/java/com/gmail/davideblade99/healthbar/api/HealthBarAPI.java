@@ -10,6 +10,9 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class HealthBarAPI {
 
+    /**
+     * Enforces non-instantiability with a private constructor
+     */
     private HealthBarAPI() {
         throw new IllegalAccessError();
     }
