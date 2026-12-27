@@ -4,6 +4,6 @@
 I hope it can be as useful as it was years ago :) <br/><br/>
 
 
-#### New HealthBar page: https://www.spigotmc.org/resources/healthbar-reloaded.104616/
+#### New HealthBar pages: [Spigot](https://www.spigotmc.org/resources/104616/) and [PaperSpigot](https://hangar.papermc.io/DavideBlade/HealthBar-Reloaded)
 
 #### API for developers: https://github.com/DavideBlade/HealthBar-Reloaded/wiki/API
