@@ -13,6 +13,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 public final class Utils {
@@ -184,6 +186,35 @@ public final class Utils {
      */
     public static int roundUpPositiveWithMax(final double d, final int max) {
         return d > max ? max : roundUpPositive(d);
+    }
+
+    /**
+     * Formats a health value for display in text mode.
+     * <p>
+     * When {@code decimalPlaces <= 0}, the value is rounded up to a non-negative integer using
+     * {@link #roundUpPositive(double)}. When {@code decimalPlaces > 0}, the value is rounded half-up to the requested
+     * number of decimal places using a dot ({@code .}) as the decimal separator regardless of the JVM default locale;
+     * positive values that would otherwise round to zero are raised to the smallest positive unit for that precision
+     * (e.g. {@code 0.1} for 1 decimal place) so that living entities never display zero health.
+     *
+     * @param health        Health value to format
+     * @param decimalPlaces Number of decimal places to display ({@code <= 0} for whole numbers)
+     *
+     * @return The formatted health value
+     */
+    @NotNull
+    public static String formatHealth(final double health, final int decimalPlaces) {
+        if (decimalPlaces <= 0)
+            return String.valueOf(roundUpPositive(health));
+
+        if (!Double.isFinite(health) || health <= 0.0)
+            return BigDecimal.ZERO.setScale(decimalPlaces, RoundingMode.UNNECESSARY).toPlainString();
+
+        BigDecimal scaled = BigDecimal.valueOf(health).setScale(decimalPlaces, RoundingMode.HALF_UP);
+        if (scaled.signum() == 0)
+            scaled = BigDecimal.ONE.movePointLeft(decimalPlaces);
+
+        return scaled.toPlainString();
     }
 
     /**

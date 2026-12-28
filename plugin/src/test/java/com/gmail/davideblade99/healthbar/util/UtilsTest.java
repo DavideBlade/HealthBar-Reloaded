@@ -3,6 +3,8 @@ package com.gmail.davideblade99.healthbar.util;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Locale;
+
 import static com.gmail.davideblade99.healthbar.TestSupport.PAPER_VERSION_SUFFIX;
 import static com.gmail.davideblade99.healthbar.TestSupport.SPIGOT_VERSION_SUFFIX;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -84,5 +86,60 @@ final class UtilsTest {
         assertNull(Utils.parseVersion("1.2x"));
         assertNull(Utils.parseVersion("1..2"));
         assertNull(Utils.parseVersion(""));
+    }
+
+    /**
+     * Checks that {@link Utils#formatHealth} keeps the existing round-up integer behavior when {@code decimalPlaces <= 0}
+     */
+    @Test
+    @DisplayName("formatHealth() rounds up to integers when decimalPlaces is 0 or negative")
+    void formatHealthIntegerMode() {
+        assertEquals("20", Utils.formatHealth(20.0, 0));
+        assertEquals("21", Utils.formatHealth(20.4, 0));
+        assertEquals("15", Utils.formatHealth(14.2, 0));
+        assertEquals("1", Utils.formatHealth(0.04, 0));
+        assertEquals("0", Utils.formatHealth(0.0, 0));
+        assertEquals("0", Utils.formatHealth(-3.5, 0));
+        assertEquals("21", Utils.formatHealth(20.4, -2));
+    }
+
+    /**
+     * Checks that {@link Utils#formatHealth} formats decimals with half-up rounding, guards tiny positive health from
+     * displaying zero, handles non-positive/non-finite values, and always uses a dot regardless of the default locale
+     */
+    @Test
+    @DisplayName("formatHealth() formats decimals with half-up rounding, tiny-positive guard, and dot separator")
+    void formatHealthDecimalMode() {
+        assertEquals("20.4", Utils.formatHealth(20.4, 1));
+        assertEquals("14.2", Utils.formatHealth(20.4 - 6.2, 1));
+        assertEquals("20.0", Utils.formatHealth(20.0, 1));
+        assertEquals("14.3", Utils.formatHealth(14.25, 1));
+        assertEquals("14.2", Utils.formatHealth(14.24, 1));
+        assertEquals("14.26", Utils.formatHealth(14.255, 2));
+        assertEquals("12345.7", Utils.formatHealth(12345.67, 1));
+
+        // Living entity guard: positive health never displays as 0.0 / 0.00
+        assertEquals("0.1", Utils.formatHealth(0.04, 1));
+        assertEquals("0.1", Utils.formatHealth(Double.MIN_VALUE, 1));
+        assertEquals("0.01", Utils.formatHealth(0.004, 2));
+
+        // Zero, negative, and non-finite values
+        assertEquals("0.0", Utils.formatHealth(0.0, 1));
+        assertEquals("0.0", Utils.formatHealth(-0.0, 1));
+        assertEquals("0.0", Utils.formatHealth(-2.7, 1));
+        assertEquals("0.00", Utils.formatHealth(0.0, 2));
+        assertEquals("0.0", Utils.formatHealth(Double.NaN, 1));
+        assertEquals("0.0", Utils.formatHealth(Double.POSITIVE_INFINITY, 1));
+
+        // Locale independence (Italy uses ',' as decimal separator)
+        final Locale originalLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.ITALY);
+            assertEquals("20.4", Utils.formatHealth(20.4, 1));
+            assertEquals("0.1", Utils.formatHealth(0.04, 1));
+            assertEquals("0.0", Utils.formatHealth(0.0, 1));
+        } finally {
+            Locale.setDefault(originalLocale);
+        }
     }
 }

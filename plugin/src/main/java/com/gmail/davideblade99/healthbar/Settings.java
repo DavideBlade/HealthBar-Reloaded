@@ -20,6 +20,8 @@ import java.util.Set;
  */
 public final class Settings {
 
+    private static final int MAX_MOB_DECIMAL_PLACES = 6;
+
     /*
      * Player settings - 2 health bars:
      * 1) After bar -> located after the name of the player
@@ -45,6 +47,7 @@ public final class Settings {
     public final NamedMobPolicy barOnNamedMobPolicy;
     public final int mobBarStyle;
     public final boolean mobBarUseTextMode;
+    public final int mobBarDecimalPlaces;
     public final boolean mobBarUseCustomText;
     public final String mobBarCustomText;
     public final BarShowCondition mobBarShowCondition;
@@ -111,6 +114,7 @@ public final class Settings {
         }
         this.mobBarStyle = config.getInt(Nodes.MOB_STYLE.path);
         this.mobBarUseTextMode = config.getBoolean(Nodes.MOB_TEXT_MODE.path);
+        this.mobBarDecimalPlaces = Math.max(0, Math.min(config.getInt(Nodes.MOB_DECIMAL_PLACES.path), MAX_MOB_DECIMAL_PLACES));
         this.mobBarUseCustomText = config.getBoolean(Nodes.MOB_CUSTOM_TEXT_ENABLE.path);
         final BarShowRuleParser.ParseResult barAfterShowRule = BarShowRuleParser.parse(
                 config.getString(Nodes.MOB_SHOW_CONDITION.path),
@@ -304,6 +308,7 @@ public final class Settings {
         MOB_SHOW_CONDITION("mob-bars.show-condition", "on-damage"),
         MOB_HIDE_DELAY("mob-bars.hide-delay-seconds", 5),
         MOB_TEXT_MODE("mob-bars.text-mode", false),
+        MOB_DECIMAL_PLACES("mob-bars.decimal-places", 0),
         MOB_CUSTOM_TEXT_ENABLE("mob-bars.custom-text-enable", false),
         MOB_CUSTOM_TEXT("mob-bars.custom-text", "{name} - &a{health}/{max}"),
         MOB_USE_CUSTOM("mob-bars.use-custom-file", false),

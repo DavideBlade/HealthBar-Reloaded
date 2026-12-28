@@ -344,11 +344,11 @@ public final class EntityTrackerManager {
         String displayString = switch (settings.mobBarType) {
             case BAR -> settings.mobBar.get(Utils.roundUpPositiveWithMax(health / max * 20.0, 20) - 1);
             case CUSTOM_TEXT -> settings.mobBarCustomText
-                    .replace("{h}", String.valueOf(Utils.roundUpPositive(health)))
-                    .replace("{m}", String.valueOf(Utils.roundUpPositive(max)))
+                    .replace("{h}", Utils.formatHealth(health, settings.mobBarDecimalPlaces))
+                    .replace("{m}", Utils.formatHealth(max, settings.mobBarDecimalPlaces))
                     .replace("{n}", getName(entity));
             case DEFAULT_TEXT -> Utils.capitalize(entity.getType().getKey().getKey())
-                    .replaceAll("_", " ") + " " + Utils.roundUpPositive(health) + "§c❤";
+                    .replaceAll("_", " ") + " " + Utils.formatHealth(health, settings.mobBarDecimalPlaces) + "§c❤";
         };
 
           if (settings.barOnNamedMobPolicy == NamedMobPolicy.APPEND) {

@@ -108,6 +108,10 @@ mob-bars:
   # Use text instead of bar.
   text-mode: false
 
+  # Number of decimal places to show for mob health in text mode (both default text and custom text).
+  # Set to 0 to show whole numbers only (e.g. '20'), or to a positive number such as 1 (e.g. '20.4').
+  decimal-places: 0
+
   # Use your custom text, you will need to set 'text-mode: true'
   custom-text-enable: false
 

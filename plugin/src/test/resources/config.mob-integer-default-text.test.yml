@@ -1,0 +1,10 @@
+# HealthBar's config.yml in MobDecimalHealthTest for default text mode without decimal-places set.
+mob-bars:
+  enable: true
+  text-mode: true
+  custom-text-enable: false
+  show-condition: on-damage
+  hide-delay-seconds: 3
+  disabled-worlds: ''
+  disabled-types: ''
+check-for-updates: false
