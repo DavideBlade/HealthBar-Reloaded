@@ -6,6 +6,11 @@ x-environment: &environment
   BUILD_FROM_SOURCE: "true" # Spigot cannot be downloaded: BuildTools builds it at the first start
   MEMORY: 1536M
   ONLINE_MODE: "FALSE"
+  # DavideBlade is an operator from the first start (offline UUID, as the server is offline), so the commands work
+  # without rcon-cli, which cannot op a player who never joined. Applied only while ops.json does not exist: a deop
+  # stays after a restart
+  OPS: "DavideBlade:offline"
+  EXISTING_OPS_FILE: SKIP
   # The jar is copied into the server at every start, also when it is older than the copy (e.g., with HB_JAR)
   SYNC_SKIP_NEWER_IN_DESTINATION: "false"
 x-plugin: &plugin
